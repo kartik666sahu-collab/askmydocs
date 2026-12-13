@@ -1,0 +1,15 @@
+# Python
+venv/
+__pycache__/
+*.pyc/
+.env
+
+# macOS
+.DS_Store
+
+# Project data - keep local, don't upload
+data/uploads/
+data/chroma_db/
+
+# Logs
+*.log
