@@ -8,8 +8,7 @@ __pycache__/
 .DS_Store
 
 # Project data - keep local, don't upload
-data/uploads/
-data/chroma_db/
+data/
 
 # Logs
 *.log
