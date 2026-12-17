@@ -1,8 +1,109 @@
 from backend.embeddings import generate_embeddings
-from backend.vector_store import search_documents
+from backend.vector_store import search_documents, get_chunks_by_ids
 from backend.keyword_search import keyword_search
 from backend.reranker import rerank_chunks
 from backend.llm import generate_answer
+
+
+def _starts_mid_sentence(text):
+    stripped = text.lstrip()
+    if not stripped:
+        return False
+    if stripped.lower().startswith("etc."):
+        return False
+    return stripped[0].islower() or stripped[0] in ",;)]-"
+
+
+def _ends_mid_sentence(text):
+    stripped = text.rstrip()
+    if not stripped:
+        return False
+    if stripped[-1] in ".?!:\"')]":
+        return False
+    # Ignore trailing section numbers or short title-cased headings at chunk end.
+    last_line = stripped.splitlines()[-1].strip()
+    if last_line and all(part.replace(".", "").isdigit() for part in last_line.split()):
+        return False
+    return True
+
+
+def _expand_split_boundaries(
+    selected_chunks,
+    question="",
+    fetch_fn=get_chunks_by_ids,
+    rerank_fn=rerank_chunks,
+    min_score=0.7,
+    min_neighbor_score=0.85,
+    max_anchors=2,
+):
+    """Fetch and verify adjacent sibling chunks when top selected chunks split mid-sentence."""
+    if not selected_chunks:
+        return []
+
+    existing_keys = {
+        (c["document"], c["page"], c["chunk_id"]) for c in selected_chunks
+    }
+    requests_by_anchor = []
+    needed_ids = []
+
+    for chunk in selected_chunks[:max_anchors]:
+        if chunk.get("rerank_score", 0.0) < min_score:
+            continue
+        doc = chunk["document"]
+        page = chunk["page"]
+        cid = chunk["chunk_id"]
+        prev_id = None
+        next_id = None
+
+        if _starts_mid_sentence(chunk["text"]) and cid > 1:
+            prev_key = (doc, page, cid - 1)
+            if prev_key not in existing_keys:
+                prev_id = f"{doc}_page{page}_chunk{cid - 1}"
+                needed_ids.append(prev_id)
+                existing_keys.add(prev_key)
+
+        if _ends_mid_sentence(chunk["text"]):
+            next_key = (doc, page, cid + 1)
+            if next_key not in existing_keys:
+                next_id = f"{doc}_page{page}_chunk{cid + 1}"
+                needed_ids.append(next_id)
+                existing_keys.add(next_key)
+
+        if prev_id or next_id:
+            requests_by_anchor.append(((doc, page, cid), prev_id, next_id))
+
+    if not needed_ids:
+        return selected_chunks
+
+    fetched = fetch_fn(needed_ids)
+    if not fetched:
+        return selected_chunks
+
+    scored_neighbors = rerank_fn(question, fetched) if question else fetched
+    fetched_by_id = {
+        f"{c['document']}_page{c['page']}_chunk{c['chunk_id']}": c
+        for c in scored_neighbors
+        if c.get("rerank_score", 1.0) >= min_neighbor_score
+    }
+    if not fetched_by_id:
+        return selected_chunks
+
+    anchor_map = {
+        anchor_key: (prev_id, next_id)
+        for anchor_key, prev_id, next_id in requests_by_anchor
+    }
+
+    expanded = []
+    for chunk in selected_chunks:
+        key = (chunk["document"], chunk["page"], chunk["chunk_id"])
+        prev_id, next_id = anchor_map.get(key, (None, None))
+        if prev_id and prev_id in fetched_by_id:
+            expanded.append(fetched_by_id[prev_id])
+        expanded.append(chunk)
+        if next_id and next_id in fetched_by_id:
+            expanded.append(fetched_by_id[next_id])
+
+    return expanded
 
 
 def _rrf_fuse(dense_results, bm25_results, k=60):
@@ -60,8 +161,16 @@ def ask_question(question, top_k=5, candidate_pool=30):
 
         selected_chunks = [
             chunk for chunk in reranked
-            if chunk["rerank_score"] >= best_score - 0.05
+            if chunk["rerank_score"] >= best_score - 0.02
         ][:top_k]
+        selected_chunks = _expand_split_boundaries(selected_chunks, question=question)
+        for chunk in selected_chunks:
+            print(
+                f"Selected page={chunk['page']}, "
+                f"chunk={chunk['chunk_id']}, "
+                f"score={chunk.get('rerank_score')}, "
+                f"text={chunk['text'][:150]}"
+            )
     else:
         selected_chunks = []
 

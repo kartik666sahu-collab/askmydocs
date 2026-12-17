@@ -53,3 +53,27 @@ def search_documents(query_embedding, n_results=5):
     )
 
     return results
+
+
+def get_chunks_by_ids(ids):
+    """Fetch specific chunks by their deterministic IDs."""
+    if not ids:
+        return []
+
+    results = collection.get(
+        ids=ids,
+        include=["documents", "metadatas"]
+    )
+
+    fetched = []
+    for text, metadata in zip(results.get("documents", []), results.get("metadatas", [])):
+        if metadata is None:
+            continue
+        fetched.append({
+            "text": text,
+            "document": metadata["document"],
+            "page": metadata["page"],
+            "chunk_id": metadata["chunk_id"],
+        })
+
+    return fetched

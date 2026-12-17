@@ -21,15 +21,16 @@ def main():
 
             if item["type"] != "unanswerable":
                 answerable_total += 1
+                retrieval_keywords = item.get("retrieval_keywords", item["expected_keywords"])
                 context_text = " ".join(
                     chunk["text"].lower() for chunk in result.get("chunks", [])
                 )
                 context_text = re.sub(r"\s+", " ", context_text)
-                if all(kw.lower() in context_text for kw in item["expected_keywords"]):
+                if all(kw.lower() in context_text for kw in retrieval_keywords):
                     retrieval_hits += 1
                 else:
                     missing_keywords = [
-                        kw for kw in item["expected_keywords"]
+                        kw for kw in retrieval_keywords
                         if kw.lower() not in context_text
                     ]
 
@@ -62,10 +63,12 @@ def main():
             print("\nQuestion:", item["question"])
             print("Type:", item["type"])
             print("Matched keywords:", matched_keywords)
-            print(
-                "Missing keywords:",
-                [kw for kw in expected_keywords if kw not in matched_keywords],
-            )
+            missing_keywords = [
+                kw for kw in expected_keywords
+                if kw.lower() not in actual_answer
+            ]
+
+            print("Missing keywords:", missing_keywords)
             print("Status:", "PASS" if passed else "FAIL")
             print("LLM Evaluation:", llm_result)
             print("-" * 60)
@@ -78,9 +81,9 @@ def main():
 
     print("\nEvaluation Summary")
     print("Completed questions:", f"{completed}/{len(questions)}")
-    print("Keyword Passed:", total_passed)
-    print("Keyword Failed:", completed - total_passed)
-    print("Keyword Score:", f"{(total_passed / completed) * 100:.2f}%")
+    print("Exact Keyword Matches:", total_passed)
+    print("Exact Keyword Mismatches:", completed - total_passed)
+    print("Exact Keyword Coverage:", f"{(total_passed / completed) * 100:.2f}%")
 
     if answerable_total > 0:
         print(

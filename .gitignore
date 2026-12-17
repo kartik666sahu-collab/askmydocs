@@ -7,8 +7,10 @@ __pycache__/
 # macOS
 .DS_Store
 
-# Project data - keep local, don't upload
-data/
+# Project data
+data/uploads/
+data/chroma_db/
+data/evaluation_questions_backup.json
 
 # Logs
 *.log
