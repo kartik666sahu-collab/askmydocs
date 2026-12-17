@@ -319,12 +319,11 @@
     "expected_answer": "Their performance under PMJVK, including unspent balances, pending Utilisation Certificates, incomplete projects and pending liabilities.",
     "expected_keywords": ["performance", "unspent balance", "pending UCs", "projects not completed"],
     "retrieval_keywords": [
-      "performance under PMJVK",
+      "performance of the concerned State/ UT under PMJVK",
+      "record of timely completion of projects",
+      "status of Utilisation Certificates",
       "unspent balance",
-      "pending UCs",
-      "projects not completed",
-      "projects not started",
-      "pending carried forward liability"
+      "carry forward liabilities"
     ],
     "type": "multi_point"
   },
