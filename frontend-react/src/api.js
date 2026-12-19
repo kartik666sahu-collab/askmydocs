@@ -64,6 +64,15 @@ export async function uploadPdf(file) {
 }
 
 /**
+ * Delete an indexed document and its stored PDF via DELETE /documents/{filename}.
+ */
+export async function deleteDocument(filename) {
+    return requestJson(`${API_URL}/documents/${encodeURIComponent(filename)}`, {
+        method: "DELETE",
+    });
+}
+
+/**
  * Submit a question about indexed documents via POST /ask.
  */
 export async function askQuestion(question) {

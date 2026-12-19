@@ -13,6 +13,7 @@ from backend.keyword_search import build_index
 from backend.llm import NOT_FOUND_ANSWER
 from backend.main import ask_question
 from backend.vector_store import (
+    delete_document,
     get_all_chunks,
     get_documents_summary,
     replace_document,
@@ -51,7 +52,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_get_cors_origins(),
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -77,6 +78,52 @@ def list_documents():
         "total_documents": len(documents),
         "total_chunks": sum(doc["chunk_count"] for doc in documents),
     }
+
+
+@app.delete("/documents/{filename}")
+def remove_document(filename: str):
+    safe_filename = Path(filename).name
+    if (
+        not safe_filename
+        or safe_filename != filename
+        or safe_filename in {".", ".."}
+        or "/" in filename
+        or "\\" in filename
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid filename."
+        )
+
+    try:
+        deleted_chunks = delete_document(safe_filename)
+        if deleted_chunks == 0:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Document '{safe_filename}' was not found."
+            )
+
+        build_index(get_all_chunks())
+
+        upload_root = UPLOAD_DIR.resolve()
+        file_path = (UPLOAD_DIR / safe_filename).resolve()
+        if file_path.is_file() and upload_root in file_path.parents:
+            file_path.unlink()
+
+        return {
+            "status": "success",
+            "filename": safe_filename,
+            "deleted_chunks": deleted_chunks,
+            "message": f"Successfully deleted {safe_filename}",
+        }
+
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Document deletion failed: {str(error)}"
+        )
 
 
 @app.post("/upload")

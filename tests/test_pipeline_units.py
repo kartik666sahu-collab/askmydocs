@@ -4,6 +4,7 @@ from unittest.mock import patch
 from backend.chunker import chunk_text
 from backend.keyword_search import build_index, keyword_search, tokenize
 from backend.main import _rrf_fuse, _expand_split_boundaries, ask_question
+from backend.vector_store import delete_document
 from backend.pdf_processor import _fix_zapf_rupee_symbol
 from backend.llm import (
     NOT_FOUND_ANSWER,
@@ -264,6 +265,23 @@ class TestPdfRupeeNormalization(unittest.TestCase):
 
         text = "Option I12,000 should remain unchanged without ZapfDingbats."
         self.assertEqual(_fix_zapf_rupee_symbol(FakeNormalPage(), text), text)
+
+
+class TestVectorStoreDelete(unittest.TestCase):
+    @patch("backend.vector_store.collection")
+    def test_delete_document_removes_matching_ids_and_returns_count(self, mock_collection):
+        mock_collection.get.return_value = {"ids": ["doc.pdf_page1_chunk1", "doc.pdf_page2_chunk1"]}
+        deleted = delete_document("doc.pdf")
+        self.assertEqual(deleted, 2)
+        mock_collection.get.assert_called_once_with(where={"document": "doc.pdf"}, include=[])
+        mock_collection.delete.assert_called_once_with(ids=["doc.pdf_page1_chunk1", "doc.pdf_page2_chunk1"])
+
+    @patch("backend.vector_store.collection")
+    def test_delete_document_returns_zero_when_missing(self, mock_collection):
+        mock_collection.get.return_value = {"ids": []}
+        deleted = delete_document("missing.pdf")
+        self.assertEqual(deleted, 0)
+        mock_collection.delete.assert_not_called()
 
 
 if __name__ == "__main__":

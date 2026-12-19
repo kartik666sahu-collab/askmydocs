@@ -4,11 +4,35 @@ import "./App.css";
 import ChatSection from "./components/ChatSection";
 import DocumentUpload from "./components/DocumentUpload";
 
+function getInitialTheme() {
+    try {
+        const saved = localStorage.getItem("theme");
+        if (saved === "light" || saved === "dark") {
+            return saved;
+        }
+    } catch {
+        // Ignore storage access errors
+    }
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+}
+
 function App() {
+    const [theme, setTheme] = useState(getInitialTheme);
     const [documents, setDocuments] = useState([]);
     const [totalChunks, setTotalChunks] = useState(0);
     const [isLoadingDocs, setIsLoadingDocs] = useState(true);
     const [docsError, setDocsError] = useState("");
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        try {
+            localStorage.setItem("theme", theme);
+        } catch {
+            // Ignore storage access errors
+        }
+    }, [theme]);
 
     const refreshDocuments = useCallback(async () => {
         try {
@@ -54,6 +78,22 @@ function App() {
         <div className="app-container">
             <header className="app-header">
                 <h1>AskMyDocs</h1>
+                <button
+                    type="button"
+                    className="theme-toggle"
+                    aria-label={
+                        theme === "dark"
+                            ? "Switch to light mode"
+                            : "Switch to dark mode"
+                    }
+                    onClick={() =>
+                        setTheme((current) =>
+                            current === "dark" ? "light" : "dark"
+                        )
+                    }
+                >
+                    {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
+                </button>
             </header>
 
             <main className="main-content">
@@ -70,6 +110,7 @@ function App() {
                     isLoadingDocs={isLoadingDocs}
                     docsError={docsError}
                     onUploadSuccess={refreshDocuments}
+                    onDeleteSuccess={refreshDocuments}
                 />
                 <ChatSection />
             </main>

@@ -125,6 +125,77 @@ class TestApiWorkflow(unittest.TestCase):
                 mock_replace.assert_called_once()
                 mock_build_index.assert_called_once()
 
+    @patch("api.build_index")
+    @patch("api.get_all_chunks", return_value=[{"document": "other.pdf", "page": 1, "chunk_id": 1, "text": "Remaining."}])
+    @patch("api.delete_document", return_value=3)
+    def test_delete_document_removes_chunks_rebuilds_index_and_deletes_file(
+        self,
+        mock_delete,
+        _mock_all_chunks,
+        mock_build_index,
+    ):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = Path(tmp_dir) / "sample.pdf"
+            pdf_path.write_bytes(b"%PDF-1.4\nfake")
+            with patch.object(api, "UPLOAD_DIR", Path(tmp_dir)):
+                response = self.client.delete("/documents/sample.pdf")
+                self.assertEqual(response.status_code, 200)
+                payload = response.json()
+                self.assertEqual(payload["status"], "success")
+                self.assertEqual(payload["filename"], "sample.pdf")
+                self.assertEqual(payload["deleted_chunks"], 3)
+                self.assertFalse(pdf_path.exists())
+                mock_delete.assert_called_once_with("sample.pdf")
+                mock_build_index.assert_called_once_with(
+                    [{"document": "other.pdf", "page": 1, "chunk_id": 1, "text": "Remaining."}]
+                )
+
+    @patch("api.build_index")
+    @patch("api.get_all_chunks", return_value=[])
+    @patch("api.delete_document", return_value=2)
+    def test_delete_document_succeeds_even_if_pdf_file_missing(
+        self,
+        mock_delete,
+        _mock_all_chunks,
+        mock_build_index,
+    ):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with patch.object(api, "UPLOAD_DIR", Path(tmp_dir)):
+                response = self.client.delete("/documents/ghost.pdf")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["deleted_chunks"], 2)
+                mock_delete.assert_called_once_with("ghost.pdf")
+                mock_build_index.assert_called_once_with([])
+
+    @patch("api.delete_document", return_value=0)
+    def test_delete_document_returns_404_when_not_found(self, mock_delete):
+        response = self.client.delete("/documents/missing.pdf")
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("not found", response.json()["detail"].lower())
+        mock_delete.assert_called_once_with("missing.pdf")
+
+    def test_delete_document_rejects_invalid_filename(self):
+        # Raw ".." is normalized by HTTP clients to "/", hitting GET / (405).
+        raw_parent = self.client.delete("/documents/..")
+        self.assertIn(raw_parent.status_code, (400, 404, 405))
+
+        encoded_parent = self.client.delete("/documents/%2E%2E")
+        self.assertEqual(encoded_parent.status_code, 400)
+
+        encoded_traversal = self.client.delete("/documents/..%5Csecret.pdf")
+        self.assertEqual(encoded_traversal.status_code, 400)
+
+    def test_delete_cors_preflight_allows_delete_method(self):
+        response = self.client.options(
+            "/documents/sample.pdf",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "DELETE",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("DELETE", response.headers.get("access-control-allow-methods", ""))
+
     def test_ask_rejects_empty_and_punctuation_questions(self):
         empty_res = self.client.post("/ask", json={"question": "   "})
         self.assertEqual(empty_res.status_code, 400)

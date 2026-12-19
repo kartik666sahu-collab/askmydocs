@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { uploadPdf } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { deleteDocument, uploadPdf } from "../api";
 
 const MAX_UPLOAD_MB = 50;
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
@@ -10,12 +10,38 @@ export default function DocumentUpload({
     isLoadingDocs = false,
     docsError = "",
     onUploadSuccess,
+    onDeleteSuccess,
 }) {
     const fileInputRef = useRef(null);
+    const cancelDialogBtnRef = useRef(null);
     const [selectedFile, setSelectedFile] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [isDragOver, setIsDragOver] = useState(false);
     const [status, setStatus] = useState({ message: "", type: "info" });
+    const [pendingDeleteDoc, setPendingDeleteDoc] = useState(null);
+    const [deletingFilename, setDeletingFilename] = useState(null);
+    const [docActionStatus, setDocActionStatus] = useState({ message: "", type: "info" });
+
+    useEffect(() => {
+        if (pendingDeleteDoc) {
+            cancelDialogBtnRef.current?.focus();
+        }
+    }, [pendingDeleteDoc]);
+
+    useEffect(() => {
+        if (!pendingDeleteDoc) {
+            return;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape" && deletingFilename === null) {
+                setPendingDeleteDoc(null);
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [pendingDeleteDoc, deletingFilename]);
 
     async function validatePdfFile(fileToUpload) {
         if (!fileToUpload) {
@@ -75,6 +101,37 @@ export default function DocumentUpload({
         }
     }
 
+    async function handleDelete(filename) {
+        if (isUploading || deletingFilename !== null) {
+            return;
+        }
+
+        setDeletingFilename(filename);
+        setDocActionStatus({ message: "", type: "info" });
+
+        try {
+            const result = await deleteDocument(filename);
+            const removedChunks = result.deleted_chunks ?? 0;
+            const chunkLabel = removedChunks === 1 ? "chunk" : "chunks";
+            setPendingDeleteDoc(null);
+            setDocActionStatus({
+                message: `Removed ${result.filename} (${removedChunks} ${chunkLabel}).`,
+                type: "success",
+            });
+            if (onDeleteSuccess) {
+                await onDeleteSuccess();
+            }
+        } catch (error) {
+            setPendingDeleteDoc(null);
+            setDocActionStatus({
+                message: `Error: ${error.message}`,
+                type: "error",
+            });
+        } finally {
+            setDeletingFilename(null);
+        }
+    }
+
     function handleFileChange(event) {
         const file = event.target.files?.[0] || null;
         setSelectedFile(file);
@@ -96,7 +153,7 @@ export default function DocumentUpload({
         event.preventDefault();
         setIsDragOver(false);
 
-        if (isUploading) {
+        if (isUploading || deletingFilename !== null) {
             return;
         }
 
@@ -135,7 +192,7 @@ export default function DocumentUpload({
                         id="file-input"
                         accept=".pdf,application/pdf"
                         aria-label="Choose a PDF file"
-                        disabled={isUploading}
+                        disabled={isUploading || deletingFilename !== null}
                         onChange={handleFileChange}
                     />
 
@@ -143,7 +200,7 @@ export default function DocumentUpload({
                         type="button"
                         id="upload-button"
                         className="primary-button"
-                        disabled={isUploading}
+                        disabled={isUploading || deletingFilename !== null}
                         onClick={() => handleUpload(selectedFile)}
                     >
                         {isUploading ? "Uploading..." : "Upload PDF"}
@@ -171,6 +228,15 @@ export default function DocumentUpload({
                     )}
                 </div>
 
+                {docActionStatus.message && (
+                    <p
+                        className={`documents-action-status status-${docActionStatus.type}`}
+                        aria-live="polite"
+                    >
+                        {docActionStatus.message}
+                    </p>
+                )}
+
                 {isLoadingDocs ? (
                     <p className="documents-empty">Loading indexed documents...</p>
                 ) : docsError ? (
@@ -181,18 +247,92 @@ export default function DocumentUpload({
                     </p>
                 ) : (
                     <ul className="documents-list">
-                        {documents.map((doc) => (
-                            <li key={doc.filename} className="document-item">
-                                <span className="document-name">{doc.filename}</span>
-                                <span className="document-chunks">
-                                    {doc.chunk_count}{" "}
-                                    {doc.chunk_count === 1 ? "chunk" : "chunks"}
-                                </span>
-                            </li>
-                        ))}
+                        {documents.map((doc) => {
+                            const isDeleting = deletingFilename === doc.filename;
+                            const isBusy = isUploading || deletingFilename !== null;
+
+                            return (
+                                <li key={doc.filename} className="document-item">
+                                    <span className="document-name">{doc.filename}</span>
+                                    <div className="document-actions">
+                                        <span className="document-chunks">
+                                            {doc.chunk_count}{" "}
+                                            {doc.chunk_count === 1 ? "chunk" : "chunks"}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            className="delete-document-button"
+                                            aria-label={`Delete ${doc.filename}`}
+                                            disabled={isBusy}
+                                            onClick={() => {
+                                                setDocActionStatus({ message: "", type: "info" });
+                                                setPendingDeleteDoc(doc);
+                                            }}
+                                        >
+                                            {isDeleting ? "Deleting..." : "Delete"}
+                                        </button>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                 )}
             </div>
+
+            {pendingDeleteDoc && (
+                <div
+                    className="confirm-dialog-backdrop"
+                    onClick={() => {
+                        if (deletingFilename === null) {
+                            setPendingDeleteDoc(null);
+                        }
+                    }}
+                >
+                    <div
+                        className="confirm-dialog"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-dialog-title"
+                        aria-describedby="delete-dialog-description"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <h4 id="delete-dialog-title" className="confirm-dialog-title">
+                            Remove document?
+                        </h4>
+                        <p id="delete-dialog-description" className="confirm-dialog-message">
+                            This will permanently remove{" "}
+                            <strong className="confirm-dialog-filename">
+                                {pendingDeleteDoc.filename}
+                            </strong>{" "}
+                            ({pendingDeleteDoc.chunk_count}{" "}
+                            {pendingDeleteDoc.chunk_count === 1 ? "chunk" : "chunks"}) from
+                            the search index and delete the uploaded PDF.
+                        </p>
+                        <div className="confirm-dialog-actions">
+                            <button
+                                ref={cancelDialogBtnRef}
+                                type="button"
+                                className="cancel-delete-button"
+                                disabled={deletingFilename !== null}
+                                onClick={() => setPendingDeleteDoc(null)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="confirm-delete-button"
+                                disabled={deletingFilename !== null}
+                                onClick={() => handleDelete(pendingDeleteDoc.filename)}
+                            >
+                                {deletingFilename === pendingDeleteDoc.filename
+                                    ? "Deleting..."
+                                    : "Delete document"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

@@ -17,6 +17,16 @@ def replace_document(document_name, chunks, embeddings):
     add_documents(chunks, embeddings)
 
 
+def delete_document(document_name):
+    """Delete all stored chunks for a document and return the count removed."""
+    existing = collection.get(where={"document": document_name}, include=[])
+    ids = existing.get("ids", [])
+    if not ids:
+        return 0
+    collection.delete(ids=ids)
+    return len(ids)
+
+
 def add_documents(chunks, embeddings):
     ids = []
     documents = []
