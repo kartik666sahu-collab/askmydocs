@@ -2,7 +2,7 @@ from backend.embeddings import generate_embeddings
 from backend.vector_store import search_documents, get_chunks_by_ids
 from backend.keyword_search import keyword_search
 from backend.reranker import rerank_chunks
-from backend.llm import generate_answer
+from backend.llm import NOT_FOUND_ANSWER, generate_answer
 
 
 def _starts_mid_sentence(text):
@@ -142,8 +142,21 @@ def _rrf_fuse(dense_results, bm25_results, k=60):
     return sorted(combined.values(), key=lambda c: c["rrf_score"], reverse=True)
 
 
+def _is_valid_question(question):
+    """Return True if the question contains at least one alphanumeric character."""
+    return bool(question and any(ch.isalnum() for ch in question))
+
+
 def ask_question(question, top_k=5, candidate_pool=30):
     print(f"\nQuestion: {question}")
+
+    if not _is_valid_question(question):
+        return {
+            "question": question,
+            "answer": "Please enter a valid question.",
+            "sources": [],
+            "chunks": [],
+        }
 
     # 1. Hybrid retrieval: dense vector search + BM25 keyword search
     query_embedding = generate_embeddings([question])[0]
@@ -186,12 +199,16 @@ def ask_question(question, top_k=5, candidate_pool=30):
     answer = generate_answer(question, selected_chunks)
     print("\nFINAL GENERATED ANSWER:\n", answer)
 
-    # 5. Deduplicate sources in ranked order
-    sources = []
-    for chunk in selected_chunks:
-        source = {"document": chunk["document"], "page": chunk["page"]}
-        if source not in sources:
-            sources.append(source)
+    if answer.strip().lower() == NOT_FOUND_ANSWER.lower():
+        selected_chunks = []
+        sources = []
+    else:
+        # 5. Deduplicate sources in ranked order
+        sources = []
+        for chunk in selected_chunks:
+            source = {"document": chunk["document"], "page": chunk["page"]}
+            if source not in sources:
+                sources.append(source)
 
     return {
         "question": question,

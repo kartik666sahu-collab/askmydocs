@@ -1,8 +1,10 @@
+import os
 import re
 import requests
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-DEFAULT_MODEL = "qwen2.5:3b"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
+DEFAULT_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+NOT_FOUND_ANSWER = "I could not find this information in the provided document."
 
 
 def _call_ollama(prompt, model=DEFAULT_MODEL, temperature=0):
@@ -179,6 +181,9 @@ Updated Answer:"""
 
 
 def generate_answer(question, retrieved_chunks):
+    if not retrieved_chunks:
+        return NOT_FOUND_ANSWER
+
     ordered_chunks = _order_chunks_by_page_rank(retrieved_chunks)
     context = "\n\n---\n\n".join(chunk["text"] for chunk in ordered_chunks)
 
@@ -231,7 +236,7 @@ Answer using only the provided context:"""
 
     draft = _call_ollama(prompt)
     if "i could not find this information in the provided document" in draft.lower():
-        return "I could not find this information in the provided document."
+        return NOT_FOUND_ANSWER
     if len(ordered_chunks) > 1:
         draft = _complete_omitted_details(question, ordered_chunks, draft)
     return _normalize_inline_abbreviations(draft, context)

@@ -1,8 +1,15 @@
 # Python
 venv/
 __pycache__/
-*.pyc/
+*.pyc
 .env
+!.env.example
+
+# Frontend
+frontend-react/node_modules/
+frontend-react/dist/
+frontend-react/.env
+!frontend-react/.env.example
 
 # macOS
 .DS_Store

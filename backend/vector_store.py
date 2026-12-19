@@ -55,6 +55,39 @@ def search_documents(query_embedding, n_results=5):
     return results
 
 
+def get_all_chunks():
+    """Return all chunks currently stored in ChromaDB."""
+    results = collection.get(include=["documents", "metadatas"])
+    all_chunks = []
+    for text, metadata in zip(results.get("documents", []), results.get("metadatas", [])):
+        if metadata is None:
+            continue
+        all_chunks.append({
+            "text": text,
+            "document": metadata["document"],
+            "page": metadata["page"],
+            "chunk_id": metadata["chunk_id"],
+        })
+    return all_chunks
+
+
+def get_documents_summary():
+    """Return sorted document metadata summaries with chunk counts."""
+    results = collection.get(include=["metadatas"])
+    counts = {}
+    for metadata in results.get("metadatas", []):
+        if metadata is None:
+            continue
+        doc_name = metadata.get("document")
+        if doc_name:
+            counts[doc_name] = counts.get(doc_name, 0) + 1
+
+    return [
+        {"filename": name, "chunk_count": counts[name]}
+        for name in sorted(counts)
+    ]
+
+
 def get_chunks_by_ids(ids):
     """Fetch specific chunks by their deterministic IDs."""
     if not ids:

@@ -1,9 +1,13 @@
 import unittest
+from unittest.mock import patch
 
 from backend.chunker import chunk_text
 from backend.keyword_search import build_index, keyword_search, tokenize
-from backend.main import _rrf_fuse, _expand_split_boundaries
+from backend.main import _rrf_fuse, _expand_split_boundaries, ask_question
+from backend.pdf_processor import _fix_zapf_rupee_symbol
 from backend.llm import (
+    NOT_FOUND_ANSWER,
+    generate_answer,
     _normalize_inline_abbreviations,
     _find_omitted_authority_or_clause,
 )
@@ -180,6 +184,86 @@ class TestAnswerCompletionHelpers(unittest.TestCase):
         extras = _find_omitted_authority_or_clause(chunks, draft)
         self.assertEqual(len(extras), 1)
         self.assertIn("community assets", extras[0])
+
+
+class TestInvalidQuestionSourceSuppression(unittest.TestCase):
+    def test_empty_chunks_returns_not_found(self):
+        self.assertEqual(generate_answer("Any question?", []), NOT_FOUND_ANSWER)
+
+    def test_punctuation_only_question_returns_no_sources(self):
+        result = ask_question("???")
+        self.assertEqual(result["sources"], [])
+        self.assertEqual(result["chunks"], [])
+
+    @patch("backend.main.generate_answer", return_value=NOT_FOUND_ANSWER)
+    @patch("backend.main.rerank_chunks")
+    @patch("backend.main.keyword_search")
+    @patch("backend.main.search_documents")
+    @patch("backend.main.generate_embeddings", return_value=[[0.1, 0.2]])
+    def test_unanswerable_question_clears_sources_and_chunks(
+        self,
+        _mock_embed,
+        mock_search,
+        mock_kw,
+        mock_rerank,
+        _mock_answer,
+    ):
+        sample_chunk = {
+            "document": "doc.pdf",
+            "page": 3,
+            "chunk_id": 1,
+            "text": "Unrelated policy details.",
+            "rerank_score": 0.9,
+        }
+        mock_search.return_value = {
+            "documents": [[sample_chunk["text"]]],
+            "metadatas": [[{"document": "doc.pdf", "page": 3, "chunk_id": 1}]],
+        }
+        mock_kw.return_value = [sample_chunk]
+        mock_rerank.return_value = [sample_chunk]
+
+        result = ask_question("What was the budget for 2026-27?")
+        self.assertEqual(result["answer"], NOT_FOUND_ANSWER)
+        self.assertEqual(result["sources"], [])
+        self.assertEqual(result["chunks"], [])
+
+
+class TestPdfRupeeNormalization(unittest.TestCase):
+    def test_replaces_zapf_dingbats_rupee_placeholder_before_amount(self):
+        class FakePage:
+            def get_fonts(self):
+                return [(2, "n/a", "Type1", "Helvetica", "F1", "WinAnsiEncoding", 0),
+                        (5, "n/a", "Type1", "ZapfDingbats", "F3", "", 0)]
+
+            def get_text(self, mode="text"):
+                return {
+                    "blocks": [{
+                        "lines": [{
+                            "spans": [
+                                {"font": "Helvetica", "text": "Support of "},
+                                {"font": "ZapfDingbats", "text": "I"},
+                                {"font": "Helvetica", "text": "12,000."},
+                            ]
+                        }]
+                    }]
+                }
+
+        normalized = _fix_zapf_rupee_symbol(
+            FakePage(),
+            "Support of I12,000. Section I describes eligibility.",
+        )
+        self.assertEqual(
+            normalized,
+            "Support of ₹12,000. Section I describes eligibility.",
+        )
+
+    def test_skips_pages_without_zapf_dingbats(self):
+        class FakeNormalPage:
+            def get_fonts(self):
+                return [(2, "n/a", "Type1", "Helvetica", "F1", "WinAnsiEncoding", 0)]
+
+        text = "Option I12,000 should remain unchanged without ZapfDingbats."
+        self.assertEqual(_fix_zapf_rupee_symbol(FakeNormalPage(), text), text)
 
 
 if __name__ == "__main__":
