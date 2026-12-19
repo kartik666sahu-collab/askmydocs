@@ -303,9 +303,20 @@ All 28 answerable questions had their configured evidence phrases represented in
 - Results do not guarantee equivalent performance on unseen questions or documents.
 - The benchmark measures retrieval evidence coverage, not final answer accuracy.
 
+## Screenshots
+
+### Home Screen
+![AskMyDocs Home Screen](frontend-react/screenshots/home.png)
+
+### Chat with Source Citations
+![Chat Response with Sources](frontend-react/screenshots/chat-response.png)
+
+### Document Deletion Confirmation
+![Document Deletion Confirmation](frontend-react/screenshots/delete-confirmation.png)
+
 ### Automated Tests
 
-The automated test suite currently passes **29 tests**.
+The automated test suite currently passes **36 tests**.
 
 ```bash
 pytest -q
