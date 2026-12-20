@@ -1,6 +1,8 @@
 
+import argparse
 import json
 import re
+from pathlib import Path
 
 from backend.embeddings import generate_embeddings
 from backend.vector_store import search_documents
@@ -9,142 +11,251 @@ from backend.main import _rrf_fuse
 from backend.reranker import rerank_chunks
 
 
+QUESTION_FILES = [
+    Path("data/evaluation_questions.json"),
+    Path("data/cloud_computing_test_questions.json"),
+]
+
+
+def normalize_text(text):
+    return re.sub(r"\s+", " ", text.lower())
+
+
 def calculate_evidence_recall(chunks, keywords):
-    context = " ".join(chunk["text"].lower() for chunk in chunks)
-    context = re.sub(r"\s+", " ", context)
+    context = normalize_text(
+        " ".join(chunk["text"] for chunk in chunks)
+    )
 
     matched = [
         keyword for keyword in keywords
-        if keyword.lower() in context
+        if normalize_text(keyword) in context
     ]
 
     return len(matched), len(keywords), matched
 
 
-def main():
-    with open("data/evaluation_questions.json", "r") as file:
-        questions = json.load(file)
+def find_first_relevant_rank(chunks, keywords):
+    """Find the first individual chunk containing every evidence phrase."""
+    for rank, chunk in enumerate(chunks, start=1):
+        context = normalize_text(chunk["text"])
 
-    before_matched = 0
-    after_matched = 0
-    total_keywords = 0
+        if all(
+            normalize_text(keyword) in context
+            for keyword in keywords
+        ):
+            return rank
 
-    before_complete = 0
-    after_complete = 0
-    answerable_total = 0
+    return None
 
-    for item in questions:
-        if item["type"] == "unanswerable":
-            continue
 
-        question = item["question"]
-        keywords = item.get(
-            "retrieval_keywords",
-            item["expected_keywords"]
-        )
+def load_questions():
+    questions = []
 
-        # Retrieve the same candidate pool for both comparisons.
-        query_embedding = generate_embeddings([question])[0]
-
-        dense_results = search_documents(
-            query_embedding,
-            n_results=30
-        )
-
-        bm25_results = keyword_search(
-            question,
-            n_results=30
-        )
-
-        rrf_candidates = _rrf_fuse(
-            dense_results,
-            bm25_results
-        )[:30]
-
-        # Before reranking: top 5 RRF candidates.
-        before_chunks = rrf_candidates[:5]
-
-        # After reranking: top 5 cross-encoder candidates.
-        after_chunks = rerank_chunks(
-            question,
-            rrf_candidates
-        )[:5]
-
-        before_count, total, before_found = calculate_evidence_recall(
-            before_chunks,
-            keywords
-        )
-
-        after_count, _, after_found = calculate_evidence_recall(
-            after_chunks,
-            keywords
-        )
-
-        missing_after = [
-            keyword for keyword in keywords
-            if keyword.lower() not in re.sub(
-                r"\s+",
-                " ",
-                " ".join(chunk["text"].lower() for chunk in after_chunks)
+    for path in QUESTION_FILES:
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Question file not found: {path}"
             )
-        ]
 
-        if missing_after:
-            print("Missing after reranking:", missing_after)
+        with path.open("r") as file:
+            questions.extend(json.load(file))
 
-        before_matched += before_count
-        after_matched += after_count
-        total_keywords += total
+    return questions
 
-        if before_count == total:
-            before_complete += 1
 
-        if after_count == total:
-            after_complete += 1
+def evaluate_question(item):
+    question = item["question"]
+    keywords = item.get(
+        "retrieval_keywords",
+        item["expected_keywords"]
+    )
 
-        answerable_total += 1
+    query_embedding = generate_embeddings([question])[0]
 
-        print("\nQuestion:", question)
-        print(
-            f"Before reranking: {before_count}/{total} "
-            f"evidence phrases found"
-        )
-        print(
-            f"After reranking:  {after_count}/{total} "
-            f"evidence phrases found"
-        )
+    dense_results = search_documents(
+        query_embedding,
+        n_results=30
+    )
 
-    if answerable_total == 0 or total_keywords == 0:
-        print("No answerable questions with evidence keywords.")
+    bm25_results = keyword_search(
+        question,
+        n_results=30
+    )
+
+    rrf_candidates = _rrf_fuse(
+        dense_results,
+        bm25_results
+    )[:30]
+
+    before_chunks = rrf_candidates[:5]
+
+    after_ranked = rerank_chunks(
+        question,
+        rrf_candidates
+    )
+
+    after_chunks = after_ranked[:5]
+
+    before_count, total, _ = calculate_evidence_recall(
+        before_chunks,
+        keywords
+    )
+
+    after_count, _, _ = calculate_evidence_recall(
+        after_chunks,
+        keywords
+    )
+
+    before_rank = find_first_relevant_rank(
+        rrf_candidates,
+        keywords
+    )
+
+    after_rank = find_first_relevant_rank(
+        after_ranked,
+        keywords
+    )
+
+    return {
+        "before_count": before_count,
+        "after_count": after_count,
+        "total": total,
+        "before_rank": before_rank,
+        "after_rank": after_rank,
+    }
+
+
+def print_summary(results, split_name):
+    total_questions = len(results)
+
+    if total_questions == 0:
+        print(f"\nNo answerable questions in split: {split_name}")
         return
 
-    print("\n" + "=" * 55)
-    print("RERANKING BENCHMARK SUMMARY")
-    print("=" * 55)
+    before_matched = sum(r["before_count"] for r in results)
+    after_matched = sum(r["after_count"] for r in results)
+    total_keywords = sum(r["total"] for r in results)
+
+    before_complete = sum(
+        r["before_count"] == r["total"] for r in results
+    )
+
+    after_complete = sum(
+        r["after_count"] == r["total"] for r in results
+    )
+
+    print("\n" + "=" * 60)
+    print(f"RERANKING BENCHMARK — {split_name.upper()} SPLIT")
+    print("=" * 60)
 
     print(
-        "Before reranking — Evidence phrase recall:",
+        f"Questions evaluated: {total_questions}"
+    )
+
+    print(
+        "Before reranking — Evidence phrase recall: "
         f"{before_matched}/{total_keywords} "
         f"({before_matched / total_keywords * 100:.2f}%)"
     )
 
     print(
-        "After reranking — Evidence phrase recall:",
+        "After reranking — Evidence phrase recall:  "
         f"{after_matched}/{total_keywords} "
         f"({after_matched / total_keywords * 100:.2f}%)"
     )
 
     print(
-        "Before reranking — Complete evidence recall:",
-        f"{before_complete}/{answerable_total} "
-        f"({before_complete / answerable_total * 100:.2f}%)"
+        "Before reranking — Complete evidence recall: "
+        f"{before_complete}/{total_questions} "
+        f"({before_complete / total_questions * 100:.2f}%)"
     )
 
     print(
-        "After reranking — Complete evidence recall:",
-        f"{after_complete}/{answerable_total} "
-        f"({after_complete / answerable_total * 100:.2f}%)"
+        "After reranking — Complete evidence recall:  "
+        f"{after_complete}/{total_questions} "
+        f"({after_complete / total_questions * 100:.2f}%)"
     )
+
+    for label, rank_key in [
+        ("Before reranking", "before_rank"),
+        ("After reranking", "after_rank"),
+    ]:
+        print(f"\n{label}:")
+
+        for k in (1, 3, 5):
+            hits = sum(
+                r[rank_key] is not None and r[rank_key] <= k
+                for r in results
+            )
+
+            print(
+                f"  Hit@{k}: {hits}/{total_questions} "
+                f"({hits / total_questions * 100:.2f}%)"
+            )
+
+        reciprocal_ranks = [
+            1 / r[rank_key] if r[rank_key] is not None else 0
+            for r in results
+        ]
+
+        mrr = sum(reciprocal_ranks) / total_questions
+
+        print(f"  MRR: {mrr:.4f}")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Evaluate retrieval and reranking performance."
+    )
+
+    parser.add_argument(
+        "--split",
+        choices=["dev", "test", "all"],
+        default="all",
+        help="Question split to evaluate."
+    )
+
+    args = parser.parse_args()
+
+    questions = load_questions()
+
+    selected_questions = [
+        item for item in questions
+        if args.split == "all" or item.get("split") == args.split
+    ]
+
+    if not selected_questions:
+        raise ValueError(
+            f"No questions found for split: {args.split}"
+        )
+
+    results = []
+
+    for index, item in enumerate(selected_questions, start=1):
+        if item["type"] == "unanswerable":
+            continue
+
+        result = evaluate_question(item)
+        results.append(result)
+
+        print(
+            f"[{index}/{len(selected_questions)}] "
+            f"{item['question']}"
+        )
+
+        print(
+            f"  Evidence recall: "
+            f"{result['before_count']}/{result['total']} before, "
+            f"{result['after_count']}/{result['total']} after"
+        )
+
+        print(
+            f"  First complete evidence rank: "
+            f"{result['before_rank'] or 'Not found'} before, "
+            f"{result['after_rank'] or 'Not found'} after"
+        )
+
+    print_summary(results, args.split)
 
 
 if __name__ == "__main__":

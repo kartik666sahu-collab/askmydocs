@@ -18,7 +18,8 @@
       "development deficit",
       "Minority concentration areas"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Which ministry implements the PMJVK scheme?",
@@ -30,7 +31,8 @@
       "Ministry of Minority Affairs",
       "implemented by"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What was the PMJVK budget for the financial year 2026-27?",
@@ -38,35 +40,38 @@
     "expected_keywords": [
       "I could not find this information in the provided document."
     ],
-    "type": "unanswerable"
+    "type": "unanswerable",
+    "split": "dev"
   },
   {
-  "question": "What is the minimum minority population concentration required for proposing projects under PMJVK?",
-  "expected_answer": "More than 25% minority population",
-  "expected_keywords": [
-    "more than 25%",
-    "minority population"
-  ],
-  "retrieval_keywords": [
-    "more than 25%",
-    "catchment area",
-    "15 KM radius"
-  ],
-  "type": "fact"
+    "question": "What is the minimum minority population concentration required for proposing projects under PMJVK?",
+    "expected_answer": "More than 25% minority population",
+    "expected_keywords": [
+      "more than 25%",
+      "minority population"
+    ],
+    "retrieval_keywords": [
+      "more than 25%",
+      "catchment area",
+      "15 KM radius"
+    ],
+    "type": "fact",
+    "split": "dev"
   },
   {
-  "question": "What percentage of PMJVK resources is earmarked for women/girl-centric projects?",
-  "expected_answer": "At least 33-40% of overall resources",
-  "expected_keywords": [
-    "33-40%"
-  ],
-  "retrieval_keywords": [
-    "33-40%",
-   "women",
-    "girls",
-    "assets"
-  ],
-  "type": "fact"
+    "question": "What percentage of PMJVK resources is earmarked for women/girl-centric projects?",
+    "expected_answer": "At least 33-40% of overall resources",
+    "expected_keywords": [
+      "33-40%"
+    ],
+    "retrieval_keywords": [
+      "33-40%",
+      "women",
+      "girls",
+      "assets"
+    ],
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What is the full form of PMJVK?",
@@ -78,7 +83,8 @@
       "Pradhan Mantri Jan Vikas Karyakram",
       "PMJVK"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Which Finance Commission cycle covers the revised PMJVK scheme?",
@@ -91,20 +97,22 @@
       "2021-22",
       "2025-26"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Are individual beneficiary-oriented projects allowed under PMJVK?",
     "expected_answer": "No, only community asset projects are allowed.",
     "expected_keywords": [
       "individual beneficiary-oriented projects",
-     "community assets"
+      "community assets"
     ],
     "retrieval_keywords": [
       "no individual beneficiary projects",
       "community assets"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What percentage of PMJVK resources is allocated to Priority Sectors?",
@@ -117,7 +125,8 @@
       "80%",
       "Priority Sectors"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Does PMJVK provide financial assistance for individual scholarships?",
@@ -125,7 +134,8 @@
     "expected_keywords": [
       "I could not find this information in the provided document."
     ],
-    "type": "unanswerable"
+    "type": "unanswerable",
+    "split": "dev"
   },
   {
     "question": "What is the Centre-State funding ratio for PMJVK projects in most States?",
@@ -139,7 +149,8 @@
     "retrieval_keywords": [
       "60(Centre):40(State)"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What is the funding ratio for North-Eastern and Himalayan States under PMJVK?",
@@ -153,7 +164,8 @@
     "retrieval_keywords": [
       "90(Centre):10(State)"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Who provides the funding for PMJVK projects in Union Territories without a Legislature?",
@@ -168,9 +180,10 @@
       "without Legislature",
       "Central Government"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
-  { 
+  {
     "question": "What is the Centre's funding share for projects implemented by Central Government Organisations?",
     "expected_answer": "100% of the funding is provided by the Centre.",
     "expected_keywords": [
@@ -181,7 +194,8 @@
       "100%",
       "Central Government Organisations"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Who bears the additional cost caused by project time or cost overruns under PMJVK?",
@@ -199,23 +213,32 @@
       "Central Govt Organisation",
       "Implementing agency"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Which organisation conducted the PMJVK evaluation study in 2020-21?",
     "expected_answer": "NITI Aayog conducted the evaluation study.",
-    "expected_keywords": ["NITI Aayog"],
+    "expected_keywords": [
+      "NITI Aayog"
+    ],
     "retrieval_keywords": [
       "NITI Aayog",
       "evaluation study",
       "2020-21"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Which groups are especially targeted by the revised PMJVK scheme?",
     "expected_answer": "Women, children, students and youth.",
-    "expected_keywords": ["women", "children", "students", "youth"],
+    "expected_keywords": [
+      "women",
+      "children",
+      "students",
+      "youth"
+    ],
     "retrieval_keywords": [
       "women",
       "children",
@@ -223,22 +246,32 @@
       "youth",
       "targeted communities"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Who can use the community infrastructure assets created under PMJVK?",
     "expected_answer": "All communities living in the catchment areas.",
-    "expected_keywords": ["all communities", "catchment areas"],
+    "expected_keywords": [
+      "all communities",
+      "catchment areas"
+    ],
     "retrieval_keywords": [
       "all communities",
       "catchment area"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Name four existing thrust areas under PMJVK.",
     "expected_answer": "Education, Health, Skill Development and Women-centric projects.",
-    "expected_keywords": ["Education", "Health", "Skill Development", "Women"],
+    "expected_keywords": [
+      "Education",
+      "Health",
+      "Skill Development",
+      "Women"
+    ],
     "retrieval_keywords": [
       "Education",
       "Health",
@@ -246,34 +279,50 @@
       "Women centric projects",
       "existing thrust areas"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Can States and UTs propose projects outside the illustrative list of admissible projects?",
     "expected_answer": "Yes, they can propose projects in priority sectors with proper justification.",
-    "expected_keywords": ["priority sectors", "proper justification"],
+    "expected_keywords": [
+      "priority sectors",
+      "proper justification"
+    ],
     "retrieval_keywords": [
       "priority sectors",
       "proper justification",
       "other than those",
       "illustrative list"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "How many communities are currently notified as minorities under the National Commission for Minorities Act, 1992?",
     "expected_answer": "Six communities.",
-    "expected_keywords": ["six", "communities"],
+    "expected_keywords": [
+      "six",
+      "communities"
+    ],
     "retrieval_keywords": [
       "6 (six) communities",
       "notified as Minority Communities"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Which six communities are notified as minorities under the Act?",
     "expected_answer": "Muslims, Sikhs, Christians, Buddhists, Zoroastrians (Parsis) and Jains.",
-    "expected_keywords": ["Muslims", "Sikhs", "Christians", "Buddhists", "Zoroastrians", "Jains"],
+    "expected_keywords": [
+      "Muslims",
+      "Sikhs",
+      "Christians",
+      "Buddhists",
+      "Zoroastrians",
+      "Jains"
+    ],
     "retrieval_keywords": [
       "Muslims",
       "Sikhs",
@@ -283,41 +332,62 @@
       "Parsis",
       "Jains"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Which authority must certify minority population concentration for a proposed project?",
     "expected_answer": "The State Level Committee or Central Government Organisation.",
-    "expected_keywords": ["State Level Committee", "Central Government Organisation"],
+    "expected_keywords": [
+      "State Level Committee",
+      "Central Government Organisation"
+    ],
     "retrieval_keywords": [
       "State Level Committee",
       "Central Government Organisation",
       "certify"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "How many comprehensive proposals must States and UTs submit annually under PMJVK?",
     "expected_answer": "One single comprehensive proposal annually.",
-    "expected_keywords": ["single comprehensive proposal", "annually"],
+    "expected_keywords": [
+      "single comprehensive proposal",
+      "annually"
+    ],
     "retrieval_keywords": [
       "single comprehensive proposal",
       "annually",
       "piecemeal proposal submission"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Are piecemeal project proposals allowed under revised PMJVK?",
     "expected_answer": "No, piecemeal proposal submission is not allowed.",
-    "expected_keywords": ["piecemeal", "not allowed"],
-    "retrieval_keywords": ["piecemeal", "would be allowed"],
-    "type": "fact"
+    "expected_keywords": [
+      "piecemeal",
+      "not allowed"
+    ],
+    "retrieval_keywords": [
+      "piecemeal",
+      "would be allowed"
+    ],
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What is the basis for evaluating State and UT proposals under PMJVK?",
     "expected_answer": "Their performance under PMJVK, including unspent balances, pending Utilisation Certificates, incomplete projects and pending liabilities.",
-    "expected_keywords": ["performance", "unspent balance", "pending UCs", "projects not completed"],
+    "expected_keywords": [
+      "performance",
+      "unspent balance",
+      "pending UCs",
+      "projects not completed"
+    ],
     "retrieval_keywords": [
       "performance of the concerned State/ UT under PMJVK",
       "record of timely completion of projects",
@@ -325,34 +395,47 @@
       "unspent balance",
       "carry forward liabilities"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Which local institutions may help prepare needs-assessment reports for Perspective Plans?",
     "expected_answer": "Gram Sabhas and Local Bodies.",
-    "expected_keywords": ["Gram Sabha", "Local Bodies"],
+    "expected_keywords": [
+      "Gram Sabha",
+      "Local Bodies"
+    ],
     "retrieval_keywords": [
       "Gram Sabha",
       "Local Bodies",
       "needs assessment reports"
     ],
-    "type": "multi_point"
+    "type": "multi_point",
+    "split": "dev"
   },
   {
     "question": "Which committee must approve the State or UT Perspective Plan?",
     "expected_answer": "The State Level Committee (SLC).",
-    "expected_keywords": ["State Level Committee", "SLC"],
+    "expected_keywords": [
+      "State Level Committee",
+      "SLC"
+    ],
     "retrieval_keywords": [
       "State Level Committee",
       "Perspective Plan",
       "duly approved"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "What must States and UTs ensure to avoid duplication of projects under PMJVK?",
     "expected_answer": "Projects must not already be sanctioned or proposed under another government scheme with similar objectives in the targeted areas.",
-    "expected_keywords": ["not been sanctioned", "proposed", "duplication"],
+    "expected_keywords": [
+      "not been sanctioned",
+      "proposed",
+      "duplication"
+    ],
     "retrieval_keywords": [
       "sanctioned or proposed",
       "any other scheme",
@@ -360,19 +443,25 @@
       "other public funded scheme",
       "similar objectives"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   },
   {
     "question": "Who is responsible for financing recurring operation and maintenance costs throughout a PMJVK project's life?",
     "expected_answer": "The State or UT must ensure financing of recurring operation and maintenance costs throughout the project's life.",
-    "expected_keywords": ["State", "UT", "recurring costs", "operation and maintenance"],
+    "expected_keywords": [
+      "State",
+      "UT",
+      "recurring costs",
+      "operation and maintenance"
+    ],
     "retrieval_keywords": [
       "State/ UT",
       "financing",
       "recurring costs",
       "operation and maintenance"
     ],
-    "type": "fact"
+    "type": "fact",
+    "split": "dev"
   }
-
 ]

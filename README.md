@@ -18,7 +18,7 @@ The application combines semantic search, BM25 keyword retrieval, Reciprocal Ran
 - **Unanswerable Question Handling:** Returns a fallback response when the required information cannot be found in the provided documents.
 - **Document Management:** Supports uploading and replacing indexed PDF documents.
 - **Dockerized Deployment:** Runs the React frontend and FastAPI backend using Docker Compose.
-- **Evaluation Pipeline:** Includes a 30-question evaluation dataset and a reranking benchmark.
+- **Evaluation Pipeline:** Includes a 30-question development dataset, a 24-question held-out test dataset, and a cross-encoder reranking benchmark.
 
 ## Technology Stack
 
@@ -108,7 +108,8 @@ askmydocs/
 │   ├── test_api_workflow.py
 │   └── test_pipeline_units.py
 ├── data/
-│   └── evaluation_questions.json
+│   ├── evaluation_questions.json
+│   └── cloud_computing_test_questions.json
 ├── api.py
 ├── Dockerfile
 ├── docker-compose.yml
@@ -234,11 +235,23 @@ VITE_API_URL=http://127.0.0.1:8000
 
 **Note:** `VITE_API_URL` is injected during the frontend Docker build. If you change it, rebuild the frontend image.
 
+
 ## Evaluation Results
 
-AskMyDocs was evaluated using a test dataset of 30 questions based on the PMJVK government guidelines PDF.
+AskMyDocs was evaluated using two datasets:
 
-### Evaluation Metrics
+- **Development dataset:** 30 questions based on the PMJVK government guidelines PDF.
+- **Held-out test dataset:** 24 questions based on a separate Cloud Computing PDF.
+
+The development dataset was used during pipeline development. The held-out test dataset was kept separate to evaluate retrieval and reranking on a different document domain.
+
+### Development Evaluation — PMJVK
+
+The development dataset contains 30 questions:
+
+- 22 factual questions.
+- 6 multi-point questions.
+- 2 unanswerable questions.
 
 | Metric | Result |
 |---|---:|
@@ -247,35 +260,23 @@ AskMyDocs was evaluated using a test dataset of 30 questions based on the PMJVK 
 | Retrieval recall (answerable questions) | 100% (28/28) |
 | LLM-based evaluation | 100% (30/30) |
 
-### What These Metrics Mean
+**Metric definitions:**
 
 - **Exact keyword coverage:** Measures whether generated answers contain the expected keywords.
 - **Retrieval recall:** Measures whether retrieved document chunks contain the expected evidence keywords for answerable questions.
 - **LLM-based evaluation:** Uses a locally running LLM judge to compare generated answers with expected answers for semantic correctness.
 
-### Test Dataset
+### Development Reranking Benchmark
 
-The evaluation dataset contains:
+The reranking benchmark used the 28 answerable PMJVK questions.
 
-- 22 factual questions.
-- 6 multi-point questions.
-- 2 unanswerable questions.
-
-In total, 28 questions are answerable from the document, while 2 test whether the system correctly handles unavailable information.
-
-### Reranking Benchmark
-
-To measure the impact of cross-encoder reranking, a benchmark was conducted using the 28 answerable questions from the evaluation dataset.
-
-#### Benchmark Methodology
+#### Methodology
 
 1. Retrieve the top 30 candidates using dense vector search and BM25 keyword search.
 2. Combine both result sets using Reciprocal Rank Fusion (RRF).
-3. **Before reranking:** Evaluate the top 5 RRF candidates.
-4. **After reranking:** Apply the cross-encoder (`BAAI/bge-reranker-v2-m3`) to the same 30 candidates and evaluate its top 5 results.
+3. Before reranking, evaluate the top 5 RRF candidates.
+4. After reranking, apply the cross-encoder (`BAAI/bge-reranker-v2-m3`) to the same 30 candidates and evaluate its top 5 results.
 5. Measure how many manually defined evidence phrases appear in the selected chunks.
-
-Both comparisons use the same candidate pool to isolate the contribution of cross-encoder reranking.
 
 #### Results
 
@@ -286,22 +287,69 @@ Both comparisons use the same candidate pool to isolate the contribution of cros
 | Questions with complete evidence | 24/28 | 28/28 |
 | Complete evidence recall | 85.71% | 100.00% |
 
+Cross-encoder reranking improved evidence phrase recall by **19.79 percentage points** and complete evidence recall by **14.29 percentage points**.
+
+These are development results and should not be interpreted as unbiased test performance.
+
+### Held-Out Evaluation — Cloud Computing
+
+To evaluate generalization beyond the PMJVK document, a separate Cloud Computing PDF was indexed alongside the original government guidelines.
+
+The held-out dataset contains 24 questions:
+
+- 13 factual questions.
+- 11 multi-point questions.
+- 106 manually defined retrieval evidence phrases.
+
+The retrieval and reranking configuration was kept unchanged for this evaluation.
+
+#### Benchmark Methodology
+
+1. Retrieve the top 30 candidates using dense vector search and BM25.
+2. Fuse candidates using Reciprocal Rank Fusion (RRF).
+3. Compare the top 5 RRF candidates against the top 5 cross-encoder-reranked candidates.
+4. Calculate evidence phrase recall and complete evidence recall across the top 5 chunks.
+5. Calculate Hit@K and Mean Reciprocal Rank (MRR) using a strict single-chunk relevance definition.
+
+#### Results
+
+| Metric | Before Reranking | After Reranking |
+|---|---:|---:|
+| Evidence phrases retrieved | 82/106 | 92/106 |
+| Evidence phrase recall | 77.36% | 86.79% |
+| Questions with complete evidence | 13/24 | 17/24 |
+| Complete evidence recall | 54.17% | 70.83% |
+| Hit@1 | 16.67% | 16.67% |
+| Hit@3 | 20.83% | 25.00% |
+| Hit@5 | 20.83% | 25.00% |
+| MRR | 0.1875 | 0.2083 |
+
 #### Interpretation
 
-Cross-encoder reranking improved:
+On the held-out Cloud Computing dataset, cross-encoder reranking improved:
 
-- Evidence phrase recall by **19.79 percentage points**.
-- Complete evidence recall by **14.29 percentage points**.
+- Evidence phrase recall by **9.43 percentage points**.
+- Complete evidence recall by **16.66 percentage points**.
+- Hit@5 by **4.17 percentage points**.
+- MRR from **0.1875 to 0.2083**.
 
-All 28 answerable questions had their configured evidence phrases represented in the top 5 reranked chunks.
+The results indicate that reranking improved evidence coverage on a second document domain, although ranking improvements were more modest.
+
+#### Evaluation Metric Definitions
+
+- **Evidence phrase recall:** Percentage of manually defined evidence phrases found across the selected top 5 chunks.
+- **Complete evidence recall:** Percentage of questions for which all configured evidence phrases were found collectively across the top 5 chunks.
+- **Hit@K:** Percentage of questions for which at least one of the first K individual chunks contains every configured evidence phrase.
+- **MRR (Mean Reciprocal Rank):** Average reciprocal rank of the first individual chunk containing every configured evidence phrase. Questions without such a chunk in the 30 candidates receive a reciprocal rank of zero.
 
 #### Evaluation Limitations
 
-- Evidence phrase recall uses exact keyword/phrase matching after whitespace normalization. It is not a semantic relevance metric.
-- Evidence phrases were manually defined using the source document.
-- The benchmark evaluates one government guidelines PDF and 28 answerable questions.
-- Results do not guarantee equivalent performance on unseen questions or documents.
-- The benchmark measures retrieval evidence coverage, not final answer accuracy.
+- Evidence phrase matching uses exact phrase matching after whitespace normalization. It is not a semantic relevance metric.
+- Evidence phrases were manually defined using the source documents.
+- Hit@K and MRR use a strict single-chunk relevance definition. They may not recognize relevant evidence distributed across multiple chunks.
+- The held-out evaluation covers one additional document and 24 questions; it does not establish generalization across all document types.
+- These retrieval metrics measure evidence coverage and ranking, not final answer accuracy.
+- Development results must be distinguished from held-out test results when interpreting performance.
 
 ## Screenshots
 
@@ -345,4 +393,6 @@ AskMyDocs currently provides a working end-to-end workflow with:
 
 ## Evaluation Note
 
-These results represent performance on the current 30-question test dataset. They do not guarantee 100% accuracy on unseen questions or documents. Keyword-based retrieval evaluation and automated LLM judging have limitations, so further manual validation is necessary.
+AskMyDocs was evaluated using a 30-question development dataset based on PMJVK guidelines and a separate 24-question held-out dataset based on a Cloud Computing document.
+
+The results provide an initial assessment of retrieval and reranking performance across two document domains. They do not guarantee equivalent performance on unseen documents or questions. Evidence phrase matching is exact after whitespace normalization, and retrieval metrics do not measure final answer accuracy. Further evaluation across larger and more diverse datasets is necessary.

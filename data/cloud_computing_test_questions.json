@@ -1,0 +1,195 @@
+
+[
+  {
+    "question": "What are the five essential characteristics of cloud computing according to NIST?",
+    "expected_answer": "On-demand self-service, broad network access, resource pooling, rapid elasticity, and measured service.",
+    "expected_keywords": ["on-demand self-service", "broad network access", "resource pooling", "rapid elasticity", "measured service"],
+    "retrieval_keywords": ["On Demand Self Service", "Broad network access", "Resource pooling", "Rapid elasticity", "Measured service"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What are the five logical layers in the cloud computing reference model?",
+    "expected_answer": "The physical layer, virtual layer, control layer, service orchestration layer, and service layer.",
+    "expected_keywords": ["physical layer", "virtual layer", "control layer", "service orchestration layer", "service layer"],
+    "retrieval_keywords": ["Physical Layer", "Virtual Layer", "Control Layer", "Service Orchestration Layer", "Service Layer"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What is the difference between the front end and back end of cloud computing architecture?",
+    "expected_answer": "The front end is the client-facing interface used to access cloud services, while the back end is managed by the service provider and includes resources such as servers, storage, virtual machines, and management mechanisms.",
+    "expected_keywords": ["client", "service provider", "servers", "storage", "virtual machines"],
+    "retrieval_keywords": ["front end is used by the client", "back end is used by the service provider", "virtual machines", "traffic control mechanisms"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "How do SaaS, PaaS, and IaaS differ in the services they provide?",
+    "expected_answer": "SaaS delivers software applications, PaaS provides a platform and runtime environment for application development, and IaaS provides computing infrastructure such as virtual machines, storage, and networking.",
+    "expected_keywords": ["software applications", "platform", "runtime environment", "infrastructure", "virtual machines"],
+    "retrieval_keywords": ["Software as a Service", "Platform as a Service", "Infrastructure as a Service", "runtime environment", "virtual machines"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What are the main issues associated with Infrastructure as a Service?",
+    "expected_answer": "The issues include compatibility with legacy security vulnerabilities, virtual machine sprawl, robustness of VM-level isolation, and data erasure practices.",
+    "expected_keywords": ["legacy security", "VM sprawl", "VM isolation", "data erasure"],
+    "retrieval_keywords": ["Compatibility with legacy security vulnerabilities", "Virtual Machine sprawl", "Robustness of VM-level isolation", "Data erase practices"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "Why can portability between different PaaS clouds be difficult?",
+    "expected_answer": "Different PaaS providers may implement platform services and interfaces differently, making it difficult to transfer applications and their components between platforms.",
+    "expected_keywords": ["portability", "different implementations", "platform services", "interfaces"],
+    "retrieval_keywords": ["Lack of portability between PaaS clouds", "implementations of platform services may vary", "file, queue, or hash table interfaces"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "How do replication and redundancy support fault tolerance in cloud computing?",
+    "expected_answer": "Replication maintains multiple copies or instances of a service, while redundancy provides backup systems or components that can take over when a primary component fails.",
+    "expected_keywords": ["replication", "multiple instances", "redundancy", "backup systems", "failure"],
+    "retrieval_keywords": ["Replication", "running several other replicates", "Redundancy", "backup type systems"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What is the difference between data portability and application portability?",
+    "expected_answer": "Data portability is the ability to transfer data between cloud services, while application portability is the ability to transfer an application or its components between environments.",
+    "expected_keywords": ["data transfer", "cloud service", "application", "application components"],
+    "retrieval_keywords": ["Data Portability", "Application Portability", "transfer data from one cloud service", "transfer an application or application components"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What are the three types of cloud provisioning?",
+    "expected_answer": "Advanced provisioning, dynamic provisioning, and user self-provisioning.",
+    "expected_keywords": ["advanced provisioning", "dynamic provisioning", "user self-provisioning"],
+    "retrieval_keywords": ["Advanced provisioning", "Dynamic provisioning", "User self-provisioning"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "How does cloud load balancing work and what benefits does it provide?",
+    "expected_answer": "Load balancing distributes workloads and computing traffic across multiple resources such as computers, networks, or servers. It helps improve performance and availability and can use health checks to monitor application resources.",
+    "expected_keywords": ["distributes workloads", "computing resources", "performance", "availability", "health checks"],
+    "retrieval_keywords": ["distributing workloads and computing resources", "multiple computers, networks or servers", "high performance", "health checks"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What three elements are essential to a highly available system?",
+    "expected_answer": "Redundancy, monitoring, and failover.",
+    "expected_keywords": ["redundancy", "monitoring", "failover"],
+    "retrieval_keywords": ["Redundancy", "Monitoring", "Failover"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What are the differences between block storage and file storage?",
+    "expected_answer": "Block storage provides raw storage that can be partitioned into volumes, while file storage organizes data as files using a filesystem and can be provided through network-attached storage.",
+    "expected_keywords": ["raw storage", "volumes", "files", "filesystem", "network-attached storage"],
+    "retrieval_keywords": ["Block Storage Devices", "raw storage", "partitioned to create volumes", "File Storage Devices", "Network Attached Storage"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "How do managed and unmanaged cloud storage differ?",
+    "expected_answer": "Unmanaged cloud storage is preconfigured and offers limited customer customization. Managed cloud storage provides on-demand storage space that customers can partition and format according to their needs.",
+    "expected_keywords": ["unmanaged", "preconfigured", "managed", "partition", "format"],
+    "retrieval_keywords": ["Unmanaged Cloud Storage", "preconfigured for the customer", "Managed Cloud Storage", "partition and format"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "How do local desktop virtualization and remote desktop virtualization differ?",
+    "expected_answer": "Local desktop virtualization runs the virtual operating system on the client's local hardware, while remote desktop virtualization runs the operating system and applications on a server in a data centre and provides access remotely.",
+    "expected_keywords": ["local hardware", "remote desktop", "data centre", "server"],
+    "retrieval_keywords": ["Local desktop virtualization", "local hardware virtualization", "Remote Desktop Virtualization", "server inside a data centre"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What is the difference between persistent and non-persistent desktops in Desktop as a Service?",
+    "expected_answer": "Persistent desktops retain user customizations and saved settings between sessions, while non-persistent desktops are wiped when the user logs out.",
+    "expected_keywords": ["persistent", "customization", "non-persistent", "wiped", "logout"],
+    "retrieval_keywords": ["Persistent desktop", "customize and save the desktop", "Non-persistent desktop", "wiped each time the user logs out"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What is the role of a hypervisor in virtualization?",
+    "expected_answer": "A hypervisor manages virtual machines and allocates host resources such as memory and storage to guest virtual machines.",
+    "expected_keywords": ["hypervisor", "virtual machines", "host", "memory", "storage", "guests"],
+    "retrieval_keywords": ["hypervisor", "managing and provisioning resources", "memory and storage", "host", "guests"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What are the main differences between VLAN and VSAN?",
+    "expected_answer": "A VLAN logically separates network devices and broadcast domains within a network, whereas a VSAN creates logical partitions within a physical storage area network.",
+    "expected_keywords": ["network", "broadcast domains", "storage area network", "logical partition"],
+    "retrieval_keywords": ["VLAN is a network technology", "broadcast domains", "VSAN is a logical partition", "storage area network"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "Explain confidentiality, integrity, authenticity, and availability in cloud security.",
+    "expected_answer": "Confidentiality restricts data access to authorized users; integrity protects the correctness and security of data; authenticity establishes that data comes from an authorized source; and availability ensures that services and data remain accessible when required.",
+    "expected_keywords": ["authorized users", "data integrity", "authorized source", "accessible", "availability"],
+    "retrieval_keywords": ["Confidentiality", "Integrity", "Authenticity", "Availability", "authorized users"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What is the difference between authentication and authorization in cloud security?",
+    "expected_answer": "Authentication verifies a user's identity, while authorization determines the rights and privileges that the authenticated user has to access resources and information.",
+    "expected_keywords": ["identity", "verification", "rights", "privileges", "access"],
+    "retrieval_keywords": ["Authentication", "testing or reconciliation of evidence", "Authorization", "rights and privileges"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What are the three authentication factor types described in the cloud computing notes?",
+    "expected_answer": "Something you know, such as a password or PIN; something you have, such as an ATM card or smart card; and something you are, such as a fingerprint or retina scan.",
+    "expected_keywords": ["something you know", "something you have", "something you are", "password", "fingerprint"],
+    "retrieval_keywords": ["Type 1", "Something you know", "Something you have", "Something you are"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "How does public-key cryptography use public and private keys?",
+    "expected_answer": "The sender uses the recipient's public key to encrypt a message, and the recipient uses their private key to decrypt it.",
+    "expected_keywords": ["public key", "private key", "encrypt", "decrypt", "recipient"],
+    "retrieval_keywords": ["public and private key pair", "recipient’s public key", "encrypt the message", "decrypting it using a private key"],
+    "type": "fact",
+    "split": "test"
+  },
+  {
+    "question": "What are the three types of digital certificates and their purposes?",
+    "expected_answer": "TLS/SSL certificates secure and encrypt client-server communication; code-signing certificates verify that software or files are genuine and from the publisher; client certificates identify and authenticate users or machines.",
+    "expected_keywords": ["TLS/SSL", "encrypted communication", "code signing", "genuine software", "client certificates", "authentication"],
+    "retrieval_keywords": ["TLS/SSL Certificate", "private and encrypted", "Code Signing Certificate", "genuine", "Client Certificate"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What are the three major components of a cloud exchange in market-oriented cloud computing?",
+    "expected_answer": "The directory lists available cloud services, the auctioneer manages and monitors service auctions, and the bank handles the financial aspects of marketplace operations.",
+    "expected_keywords": ["directory", "services", "auctioneer", "auctions", "bank", "financial"],
+    "retrieval_keywords": ["Directory", "published services", "Auctioneer", "running auctions", "Bank", "financial aspect"],
+    "type": "multi_point",
+    "split": "test"
+  },
+  {
+    "question": "What are the eight autonomic computing concepts?",
+    "expected_answer": "Self-awareness, self-configuring, self-optimizing, self-healing, self-protecting, context-aware, open, and anticipatory.",
+    "expected_keywords": ["self-awareness", "self-configuring", "self-optimizing", "self-healing", "self-protecting", "context-aware", "open", "anticipatory"],
+    "retrieval_keywords": ["Self-awareness", "Self-configuring", "Self-optimizing", "Self-healing", "Self-protecting", "Context-aware", "Open", "Anticipatory"],
+    "type": "multi_point",
+    "split": "test"
+  }
+]
