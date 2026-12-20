@@ -1,44 +1,39 @@
 # AskMyDocs
 
-**AskMyDocs is a Dockerized Retrieval-Augmented Generation (RAG) application that allows users to upload PDF documents and ask questions about their contents using natural language.**
+**AskMyDocs is a Dockerized Retrieval-Augmented Generation (RAG) application. Upload PDF documents, ask questions in natural language, and get answers grounded in the documents, with the source pages shown.**
 
-Instead of manually searching through lengthy documents, users can ask questions and receive context-grounded answers with references to relevant source pages.
+Instead of searching through long documents by hand, you ask a question and get a context-grounded answer with references to the pages it came from.
 
-The application combines semantic search, BM25 keyword retrieval, Reciprocal Rank Fusion (RRF), and cross-encoder reranking to improve the retrieval of relevant document passages. Answer generation is handled locally using Qwen 2.5 3B through Ollama.
+The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal Rank Fusion (RRF) and cross-encoder reranking to find the right passages. Answers are generated locally with Qwen 2.5 3B through Ollama.
 
 ## Key Features
 
-- **PDF Processing:** Extracts text and page information from uploaded PDF documents.
-- **Intelligent Chunking:** Splits document content into manageable, overlapping chunks while preserving page references.
-- **Semantic Search:** Uses Sentence Transformers embeddings to retrieve relevant document content.
-- **Hybrid Retrieval:** Combines dense vector search and BM25 keyword search using Reciprocal Rank Fusion.
-- **Cross-Encoder Reranking:** Reorders retrieved passages to improve evidence relevance.
-- **Local LLM:** Uses Qwen 2.5 3B through Ollama to generate answers from retrieved context.
-- **Source References:** Displays relevant document pages and supporting text.
-- **Unanswerable Question Handling:** Returns a fallback response when the required information cannot be found in the provided documents.
-- **Document Management:** Supports uploading and replacing indexed PDF documents.
-- **Dockerized Deployment:** Runs the React frontend and FastAPI backend using Docker Compose.
-- **Evaluation Pipeline:** Includes a 30-question development dataset, a 24-question held-out test dataset, and a cross-encoder reranking benchmark.
+- **PDF processing:** Extracts text and page numbers from uploaded PDFs.
+- **Chunking:** Splits text into overlapping chunks aligned to sentence and paragraph boundaries, keeping page references.
+- **Hybrid retrieval:** Dense vector search (Sentence Transformers + ChromaDB) and BM25, fused with RRF.
+- **Cross-encoder reranking:** Reorders the fused candidates to put the best evidence first.
+- **Local LLM:** Qwen 2.5 3B via Ollama generates answers from the retrieved context only.
+- **Source references:** Shows the pages and supporting text behind each answer.
+- **Unanswerable question handling:** Returns a fallback answer when the documents do not contain the information.
+- **Document management:** Upload, replace and delete indexed PDFs.
+- **Dockerized setup:** React frontend and FastAPI backend run with Docker Compose.
+- **Evaluation pipeline:** A 30-question development set, a 24-question held-out test set on a different document, and a reranking benchmark.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Frontend | React 19 |
-| Frontend Build Tool | Vite |
-| Backend | Python 3.12, FastAPI |
-| API Server | Uvicorn |
-| PDF Processing | PyMuPDF |
-| Embeddings | Sentence Transformers |
-| Embedding Model | paraphrase-multilingual-MiniLM-L12-v2 |
-| Vector Database | ChromaDB |
-| Keyword Search | BM25 |
-| Retrieval Fusion | Reciprocal Rank Fusion |
-| Reranking | BAAI/bge-reranker-v2-m3 |
-| Local LLM | Qwen 2.5 3B |
-| LLM Runtime | Ollama |
-| Web Server | Nginx |
-| Containerization | Docker and Docker Compose |
+| Frontend | React 19, Vite |
+| Backend | Python 3.12, FastAPI, Uvicorn |
+| PDF processing | PyMuPDF |
+| Embedding model | paraphrase-multilingual-MiniLM-L12-v2 (Sentence Transformers) |
+| Vector database | ChromaDB |
+| Keyword search | BM25 |
+| Retrieval fusion | Reciprocal Rank Fusion |
+| Reranker | BAAI/bge-reranker-v2-m3 |
+| LLM | Qwen 2.5 3B via Ollama |
+| Web server | Nginx |
+| Containers | Docker, Docker Compose |
 
 ## System Architecture
 
@@ -79,6 +74,97 @@ flowchart TD
     SRC --> FE
 ```
 
+## Screenshots
+
+### Home Screen
+![AskMyDocs Home Screen](frontend-react/screenshots/home.png)
+
+### Chat with Source Citations
+![Chat Response with Sources](frontend-react/screenshots/chat-response.png)
+
+### Document Deletion Confirmation
+![Document Deletion Confirmation](frontend-react/screenshots/delete-confirmation.png)
+
+## Running the Project
+
+### Prerequisites
+
+- Docker Desktop with Docker Compose.
+- [Ollama](https://ollama.com/download) installed and running.
+- Git.
+- An internet connection for the first Hugging Face model downloads.
+
+**Platform note:** The backend image installs CPU-only PyTorch. It has been built and tested on Apple Silicon (ARM64). Other architectures have not been verified.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/kartik666sahu-collab/askmydocs.git
+cd askmydocs
+```
+
+### 2. Download the local LLM
+
+```bash
+ollama pull qwen2.5:3b
+```
+
+Make sure Ollama is running before you start the app.
+
+### 3. Start with Docker Compose
+
+```bash
+docker compose up --build -d
+```
+
+The first build can take several minutes while dependencies and models download. Hugging Face models are cached in a Docker volume, so later starts are faster.
+
+### 4. Open the app
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| Health check | http://localhost:8000/health (returns `{"status":"ok"}`) |
+
+Useful commands:
+
+```bash
+docker compose ps              # container status
+docker compose logs -f api     # backend logs
+docker compose down            # stop everything
+```
+
+### 5. Use it
+
+1. Open the frontend and upload a PDF.
+2. Wait for processing and indexing to finish.
+3. Ask a question about the document.
+4. Read the answer and its source references.
+
+Uploaded files and the ChromaDB data persist in the Docker volume mounted at `./data`.
+
+## Configuration
+
+Settings come from a `.env` file in the project root.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OLLAMA_URL` | `http://host.docker.internal:11434/api/generate` | Ollama API endpoint |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | LLM model |
+| `MAX_UPLOAD_MB` | `50` | Maximum PDF upload size |
+| `CORS_ORIGINS` | Local frontend origins | Allowed frontend origins |
+| `VITE_API_URL` | `http://127.0.0.1:8000` | Backend URL used by the frontend |
+
+```env
+OLLAMA_URL=http://host.docker.internal:11434/api/generate
+OLLAMA_MODEL=qwen2.5:3b
+MAX_UPLOAD_MB=50
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+`VITE_API_URL` is injected when the frontend image is built. If you change it, rebuild the frontend image.
+
 ## Project Structure
 
 ```text
@@ -89,11 +175,11 @@ askmydocs/
 │   ├── embeddings.py
 │   ├── keyword_search.py
 │   ├── llm.py
-│   ├── main.py
+│   ├── main.py              # retrieval + answer pipeline
 │   ├── pdf_processor.py
 │   ├── reranker.py
-│   ├── retrieval.py
-│   └── vector_store.py
+│   ├── vector_store.py
+│   └── benchmark_reranking.py
 ├── frontend-react/
 │   ├── src/
 │   │   ├── components/
@@ -110,289 +196,119 @@ askmydocs/
 ├── data/
 │   ├── evaluation_questions.json
 │   └── cloud_computing_test_questions.json
-├── api.py
+├── api.py                   # FastAPI app
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
 └── README.md
 ```
 
-**Note:** Runtime files such as uploaded PDFs and the ChromaDB database are stored under `data/` and are not tracked in Git.
+Runtime files such as uploaded PDFs and the ChromaDB database live under `data/` and are not tracked in Git.
 
-## Prerequisites
+## Tests
 
-Before running AskMyDocs, make sure you have:
-
-- Docker Desktop with Docker Compose.
-- [Ollama](https://ollama.com/download) installed and running.
-- Git installed.
-- An internet connection for the initial Hugging Face model downloads.
-
-**Platform note:** The backend Dockerfile installs CPU-only PyTorch from the official PyTorch package index. The Docker image has been successfully built and tested on Apple Silicon (ARM64). Support for other architectures has not yet been verified.
-
-## Installation and Setup
-
-### 1. Clone the Repository
+The automated test suite has 36 tests:
 
 ```bash
-git clone https://github.com/kartik666sahu-collab/askmydocs.git
-cd askmydocs
+python -m pytest -q tests/
 ```
 
-### 2. Download the Local LLM
+## Evaluation
 
-Pull the Qwen 2.5 3B model:
+AskMyDocs was evaluated on two datasets:
+
+- **Development set:** 30 questions on the PMJVK government guidelines PDF. It was used while building the pipeline.
+- **Held-out test set:** 24 questions on a separate Cloud Computing PDF. The retrieval and reranking configuration was not changed for this evaluation.
+
+Every number below is retrieval-only. It shows whether the right evidence reached the top of the ranking, not whether the final generated answer was correct.
+
+### Metric definitions
+
+- **Evidence phrase recall:** Share of manually defined evidence phrases found collectively in the top 5 chunks.
+- **Complete evidence by k:** Share of questions for which all evidence phrases appear collectively in the first k ranked chunks.
+- **MRR (Mean Reciprocal Rank):** The average reciprocal of the rank at which complete evidence is first reached across the ranked chunks. Questions without complete evidence in the top 30 receive a reciprocal rank of zero.
+
+### Method
+
+1. Retrieve the top 30 candidates with dense search and BM25.
+2. Fuse them with Reciprocal Rank Fusion (RRF).
+3. **Before reranking:** use the RRF order.
+4. **After reranking:** apply the cross-encoder (`BAAI/bge-reranker-v2-m3`) to the same 30 candidates.
+5. Compare evidence phrase recall (top 5) and complete evidence by k = 1, 3, 5, 10.
+
+Both settings use the same candidate pool, so the comparison measures the effect of changing the candidate order through cross-encoder reranking.
+
+Reproduce:
 
 ```bash
-ollama pull qwen2.5:3b
+python -m backend.benchmark_reranking --split dev
+python -m backend.benchmark_reranking --split test
 ```
 
-Make sure Ollama is running before starting the application.
+### Development results (PMJVK, 28 answerable questions)
 
-### 3. Start AskMyDocs Using Docker Compose
-
-Build the images and start both services:
-
-```bash
-docker compose up --build -d
-```
-
-The first build and startup may take several minutes because dependencies and machine-learning models need to be installed or downloaded. Hugging Face models are stored in a persistent Docker volume, so subsequent container starts can reuse the cached models.
-
-### 4. Access the Application
-
-Once the containers are running, open:
-
-**Frontend:**
-```text
-http://localhost:5173
-```
-
-**Backend API:**
-```text
-http://localhost:8000
-```
-
-**API Health Check:**
-```text
-http://localhost:8000/health
-```
-
-The health endpoint should return:
-
-```json
-{"status":"ok"}
-```
-
-Check container status:
-
-```bash
-docker compose ps
-```
-
-View backend logs:
-
-```bash
-docker compose logs -f api
-```
-
-Stop the application:
-
-```bash
-docker compose down
-```
-
-### 5. Use the Application
-
-1. Open the AskMyDocs frontend.
-2. Upload a PDF document.
-3. Wait for document processing and indexing to complete.
-4. Enter a question about the uploaded document.
-5. Review the generated answer and its supporting source references.
-
-Uploaded documents and ChromaDB data are persisted through the Docker volume mounted at `./data`.
-
-## Configuration
-
-The application supports environment-based configuration through a `.env` file in the project root.
-
-| Variable | Default | Description |
-|---|---|---|
-| `OLLAMA_URL` | `http://host.docker.internal:11434/api/generate` | Ollama API endpoint |
-| `OLLAMA_MODEL` | `qwen2.5:3b` | LLM model |
-| `MAX_UPLOAD_MB` | `50` | Maximum PDF upload size |
-| `CORS_ORIGINS` | Local frontend origins | Allowed frontend origins |
-| `VITE_API_URL` | `http://127.0.0.1:8000` | Backend URL used by the frontend |
-
-Example `.env`:
-
-```env
-OLLAMA_URL=http://host.docker.internal:11434/api/generate
-OLLAMA_MODEL=qwen2.5:3b
-MAX_UPLOAD_MB=50
-VITE_API_URL=http://127.0.0.1:8000
-```
-
-**Note:** `VITE_API_URL` is injected during the frontend Docker build. If you change it, rebuild the frontend image.
-
-
-## Evaluation Results
-
-AskMyDocs was evaluated using two datasets:
-
-- **Development dataset:** 30 questions based on the PMJVK government guidelines PDF.
-- **Held-out test dataset:** 24 questions based on a separate Cloud Computing PDF.
-
-The development dataset was used during pipeline development. The held-out test dataset was kept separate to evaluate retrieval and reranking on a different document domain.
-
-### Development Evaluation — PMJVK
-
-The development dataset contains 30 questions:
-
-- 22 factual questions.
-- 6 multi-point questions.
-- 2 unanswerable questions.
-
-| Metric | Result |
-|---|---:|
-| Total questions evaluated | 30 |
-| Exact keyword coverage | 100% (30/30) |
-| Retrieval recall (answerable questions) | 100% (28/28) |
-| LLM-based evaluation | 100% (30/30) |
-
-**Metric definitions:**
-
-- **Exact keyword coverage:** Measures whether generated answers contain the expected keywords.
-- **Retrieval recall:** Measures whether retrieved document chunks contain the expected evidence keywords for answerable questions.
-- **LLM-based evaluation:** Uses a locally running LLM judge to compare generated answers with expected answers for semantic correctness.
-
-### Development Reranking Benchmark
-
-The reranking benchmark used the 28 answerable PMJVK questions.
-
-#### Methodology
-
-1. Retrieve the top 30 candidates using dense vector search and BM25 keyword search.
-2. Combine both result sets using Reciprocal Rank Fusion (RRF).
-3. Before reranking, evaluate the top 5 RRF candidates.
-4. After reranking, apply the cross-encoder (`BAAI/bge-reranker-v2-m3`) to the same 30 candidates and evaluate its top 5 results.
-5. Measure how many manually defined evidence phrases appear in the selected chunks.
-
-#### Results
-
-| Metric | Before Reranking | After Reranking |
+| Metric | Before reranking | After reranking |
 |---|---:|---:|
-| Evidence phrases retrieved | 77/96 | 96/96 |
-| Evidence phrase recall | 80.21% | 100.00% |
-| Questions with complete evidence | 24/28 | 28/28 |
-| Complete evidence recall | 85.71% | 100.00% |
+| Evidence phrases retrieved | 75/96 | 96/96 |
+| Evidence phrase recall | 78.12% | 100.00% |
+| Complete evidence by k=1 | 50.00% (14/28) | 85.71% (24/28) |
+| Complete evidence by k=3 | 67.86% (19/28) | 100.00% (28/28) |
+| Complete evidence by k=5 | 82.14% (23/28) | 100.00% (28/28) |
+| Complete evidence by k=10 | 92.86% (26/28) | 100.00% (28/28) |
+| MRR | 0.6287 | 0.9167 |
 
-Cross-encoder reranking improved evidence phrase recall by **19.79 percentage points** and complete evidence recall by **14.29 percentage points**.
+Reranking improved evidence phrase recall by 21.88 percentage points and complete evidence at k=5 by 17.86 points. These are development results and are not an unbiased estimate of performance.
 
-These are development results and should not be interpreted as unbiased test performance.
+The benchmark was run against a shared vector collection containing both PMJVK and Cloud Computing documents (727 chunks in total). Cross-document competition may affect the pre-reranking candidate set and could explain differences from earlier development runs. Its exact contribution has not been isolated experimentally.
 
-### Held-Out Evaluation — Cloud Computing
+The 30-question development set also includes 2 unanswerable questions. End-to-end results on the full set: exact keyword coverage 100% (30/30) and LLM-judge evaluation 100% (30/30). The judge is a locally running LLM, so treat this as a rough check and not a rigorous measure.
 
-To evaluate generalization beyond the PMJVK document, a separate Cloud Computing PDF was indexed alongside the original government guidelines.
+### Held-out results (Cloud Computing, 24 questions)
 
-The held-out dataset contains 24 questions:
+The test set has 13 factual questions, 11 multi-point questions and 106 manually defined evidence phrases.
 
-- 13 factual questions.
-- 11 multi-point questions.
-- 106 manually defined retrieval evidence phrases.
-
-The retrieval and reranking configuration was kept unchanged for this evaluation.
-
-#### Benchmark Methodology
-
-1. Retrieve the top 30 candidates using dense vector search and BM25.
-2. Fuse candidates using Reciprocal Rank Fusion (RRF).
-3. Compare the top 5 RRF candidates against the top 5 cross-encoder-reranked candidates.
-4. Calculate evidence phrase recall and complete evidence recall across the top 5 chunks.
-5. Calculate Hit@K and Mean Reciprocal Rank (MRR) using a strict single-chunk relevance definition.
-
-#### Results
-
-| Metric | Before Reranking | After Reranking |
+| Metric | Before reranking | After reranking |
 |---|---:|---:|
-| Evidence phrases retrieved | 82/106 | 92/106 |
-| Evidence phrase recall | 77.36% | 86.79% |
-| Questions with complete evidence | 13/24 | 17/24 |
-| Complete evidence recall | 54.17% | 70.83% |
-| Hit@1 | 16.67% | 16.67% |
-| Hit@3 | 20.83% | 25.00% |
-| Hit@5 | 20.83% | 25.00% |
-| MRR | 0.1875 | 0.2083 |
+| Evidence phrases retrieved | 83/106 | 93/106 |
+| Evidence phrase recall | 78.30% | 87.74% |
+| Complete evidence by k=1 | 16.67% (4/24) | 16.67% (4/24) |
+| Complete evidence by k=3 | 50.00% (12/24) | 66.67% (16/24) |
+| Complete evidence by k=5 | 58.33% (14/24) | 75.00% (18/24) |
+| Complete evidence by k=10 | 75.00% (18/24) | 83.33% (20/24) |
+| MRR | 0.3437 | 0.4254 |
 
-#### Interpretation
+On the held-out Cloud Computing document, reranking raised complete evidence at k=5 from 58.3% to 75.0% and MRR from 0.344 to 0.425.
+Performance is lower than on the development set (75% vs 100% at k=5), which is the expected gap when a pipeline was tuned on one document.
 
-On the held-out Cloud Computing dataset, cross-encoder reranking improved:
+Reranking did not help at k=1 on this set. Multi-point questions (11 of 24) often require evidence from multiple chunks, which limits complete-evidence coverage at k=1. Use k=3 and k=5 to compare.
 
-- Evidence phrase recall by **9.43 percentage points**.
-- Complete evidence recall by **16.66 percentage points**.
-- Hit@5 by **4.17 percentage points**.
-- MRR from **0.1875 to 0.2083**.
+### Error analysis
 
-The results indicate that reranking improved evidence coverage on a second document domain, although ranking improvements were more modest.
+The first held-out run flagged seven questions without complete evidence in the top five reranked chunks. One of them (Q21) was a labelling error: its evidence phrase did not match the PDF wording and was corrected. Six genuine failures remain:
 
-#### Evaluation Metric Definitions
+| Failure category | Questions | Count |
+|---|---|---:|
+| Ranking failure | Q3, Q4 | 2 |
+| Retrieval/candidate-generation or chunking failure | Q1, Q2, Q5, Q11 | 4 |
 
-- **Evidence phrase recall:** Percentage of manually defined evidence phrases found across the selected top 5 chunks.
-- **Complete evidence recall:** Percentage of questions for which all configured evidence phrases were found collectively across the top 5 chunks.
-- **Hit@K:** Percentage of questions for which at least one of the first K individual chunks contains every configured evidence phrase.
-- **MRR (Mean Reciprocal Rank):** Average reciprocal rank of the first individual chunk containing every configured evidence phrase. Questions without such a chunk in the 30 candidates receive a reciprocal rank of zero.
+- **Ranking failures (Q3, Q4):** All evidence was inside the top 30 candidates, but complete evidence was only reached at reranked ranks 6 and 7.
+- **Retrieval or chunking failures (Q1, Q2, Q5, Q11):** The evidence phrases exist in the extracted PDF text but are missing from the top 30 candidates. These four cap the maximum complete-evidence coverage at 20/24 (83.3%) under the current top-30 candidate pool, regardless of reranking.
 
-#### Evaluation Limitations
+No retrieval or reranking settings were changed based on this analysis. The held-out results therefore measure the unchanged retrieval pipeline, with the Q21 evidence phrase corrected to match the source document. Separating candidate-generation limits from chunk-boundary effects for the four retrieval cases is future work.
 
-- Evidence phrase matching uses exact phrase matching after whitespace normalization. It is not a semantic relevance metric.
-- Evidence phrases were manually defined using the source documents.
-- Hit@K and MRR use a strict single-chunk relevance definition. They may not recognize relevant evidence distributed across multiple chunks.
-- The held-out evaluation covers one additional document and 24 questions; it does not establish generalization across all document types.
-- These retrieval metrics measure evidence coverage and ranking, not final answer accuracy.
-- Development results must be distinguished from held-out test results when interpreting performance.
+### Evaluation limitations
 
-## Screenshots
+- Evidence phrase matching is exact after lowercasing and whitespace normalization. It is not a semantic relevance metric.
+- Evidence phrases were written by hand from the source documents. One held-out phrase was corrected after inspecting the original PDF wording (Q21).
+- The held-out set covers one additional document and 24 questions. It does not establish generalization across all document types.
+- These metrics measure evidence coverage and ranking, not final answer accuracy. Generated answers were evaluated only on the development set.
+- Development results should always be read separately from held-out results.
 
-### Home Screen
-![AskMyDocs Home Screen](frontend-react/screenshots/home.png)
+## Known Limitations and Future Work
 
-### Chat with Source Citations
-![Chat Response with Sources](frontend-react/screenshots/chat-response.png)
-
-### Document Deletion Confirmation
-![Document Deletion Confirmation](frontend-react/screenshots/delete-confirmation.png)
-
-### Automated Tests
-
-The automated test suite currently passes **36 tests**.
-
-```bash
-pytest -q
-```
-
-## Limitations and Future Improvements
-
-- Verify Docker build compatibility across x86-64 and other architectures.
-- Expand the evaluation dataset across more document types and domains.
-- Improve evaluation using additional semantic retrieval metrics.
-- Explore authentication and multi-user document management.
-- Improve deployment and monitoring for production environments.
-
-## Project Status
-
-AskMyDocs currently provides a working end-to-end workflow with:
-
-- React frontend.
-- FastAPI backend.
-- Hybrid retrieval and cross-encoder reranking.
-- Local LLM answer generation.
-- PDF upload and document indexing.
-- Source references.
-- Automated evaluation and tests.
-- Docker Compose setup.
-
-## Evaluation Note
-
-AskMyDocs was evaluated using a 30-question development dataset based on PMJVK guidelines and a separate 24-question held-out dataset based on a Cloud Computing document.
-
-The results provide an initial assessment of retrieval and reranking performance across two document domains. They do not guarantee equivalent performance on unseen documents or questions. Evidence phrase matching is exact after whitespace normalization, and retrieval metrics do not measure final answer accuracy. Further evaluation across larger and more diverse datasets is necessary.
+- **Four held-out questions are unreachable** because the evidence never enters the top 30 candidates. Investigating chunk size, overlap and candidate pool size is the next step, ideally measured on a new third-document test set.
+- **Generated-answer accuracy** has not been measured on unseen documents.
+- **Local LLM only:** answers come from Qwen 2.5 3B running in Ollama, so there is no hosted demo yet and answers are not streamed.
+- **Scanned PDFs** are not supported (no OCR).
+- Docker builds are verified on Apple Silicon only.
+- No authentication or multi-user document management.

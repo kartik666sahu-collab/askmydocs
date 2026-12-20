@@ -164,7 +164,7 @@
     "question": "How does public-key cryptography use public and private keys?",
     "expected_answer": "The sender uses the recipient's public key to encrypt a message, and the recipient uses their private key to decrypt it.",
     "expected_keywords": ["public key", "private key", "encrypt", "decrypt", "recipient"],
-    "retrieval_keywords": ["public and private key pair", "recipient’s public key", "encrypt the message", "decrypting it using a private key"],
+    "retrieval_keywords": ["public and private key pair", "recipient’s public key", "encrypt the message", "recipient decrypts it using a private key"],
     "type": "fact",
     "split": "test"
   },

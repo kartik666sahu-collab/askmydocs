@@ -34,15 +34,22 @@ def calculate_evidence_recall(chunks, keywords):
     return len(matched), len(keywords), matched
 
 
-def find_first_relevant_rank(chunks, keywords):
-    """Find the first individual chunk containing every evidence phrase."""
+def find_complete_evidence_rank(chunks, keywords):
+    """Find the smallest k where the top-k chunks cover all evidence phrases."""
+    covered = set()
+    normalized_keywords = {
+        keyword: normalize_text(keyword)
+        for keyword in keywords
+    }
+
     for rank, chunk in enumerate(chunks, start=1):
         context = normalize_text(chunk["text"])
 
-        if all(
-            normalize_text(keyword) in context
-            for keyword in keywords
-        ):
+        for keyword, normalized_keyword in normalized_keywords.items():
+            if normalized_keyword in context:
+                covered.add(keyword)
+
+        if len(covered) == len(keywords):
             return rank
 
     return None
@@ -106,12 +113,12 @@ def evaluate_question(item):
         keywords
     )
 
-    before_rank = find_first_relevant_rank(
+    before_rank = find_complete_evidence_rank(
         rrf_candidates,
         keywords
     )
 
-    after_rank = find_first_relevant_rank(
+    after_rank = find_complete_evidence_rank(
         after_ranked,
         keywords
     )
@@ -182,15 +189,16 @@ def print_summary(results, split_name):
     ]:
         print(f"\n{label}:")
 
-        for k in (1, 3, 5):
-            hits = sum(
+        for k in (1, 3, 5, 10):
+            complete = sum(
                 r[rank_key] is not None and r[rank_key] <= k
                 for r in results
             )
 
             print(
-                f"  Hit@{k}: {hits}/{total_questions} "
-                f"({hits / total_questions * 100:.2f}%)"
+                f"  Complete evidence by k={k}: "
+                f"{complete}/{total_questions} "
+                f"({complete / total_questions * 100:.2f}%)"
             )
 
         reciprocal_ranks = [
