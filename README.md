@@ -207,9 +207,10 @@ Runtime files such as uploaded PDFs and the ChromaDB database live under `data/`
 
 ## Tests
 
-The automated test suite has 36 tests:
+Install development dependencies and run the automated test suite (36 tests):
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -q tests/
 ```
 
@@ -261,7 +262,15 @@ Reranking improved evidence phrase recall by 21.88 percentage points and complet
 
 The benchmark was run against a shared vector collection containing both PMJVK and Cloud Computing documents (727 chunks in total). Cross-document competition may affect the pre-reranking candidate set and could explain differences from earlier development runs. Its exact contribution has not been isolated experimentally.
 
-The 30-question development set also includes 2 unanswerable questions. End-to-end results on the full set: exact keyword coverage 100% (30/30) and LLM-judge evaluation 100% (30/30). The judge is a locally running LLM, so treat this as a rough check and not a rigorous measure.
+The 30-question development set also includes 2 unanswerable questions. End-to-end results on the full set: exact keyword coverage 100% (30/30) and LLM-judge evaluation 100% (30/30).
+
+Reproduce the end-to-end evaluation:
+
+```bash
+python -m backend.evaluate_pipeline
+```
+
+The judge is a locally running LLM, so treat this as a rough check and not a rigorous measure.
 
 ### Held-out results (Cloud Computing, 24 questions)
 
