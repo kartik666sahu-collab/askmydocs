@@ -18,6 +18,7 @@ frontend-react/.env
 data/uploads/
 data/chroma_db/
 data/evaluation_questions_backup.json
+data/cloud_computing_source.txt
 
 # Logs
 *.log
