@@ -6,6 +6,8 @@ Instead of searching through long documents by hand, you ask a question and get 
 
 The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal Rank Fusion (RRF) and cross-encoder reranking to find the right passages. Answers are generated locally with Qwen 2.5 3B through Ollama.
 
+**Demo video:** [Watch the 2-minute walkthrough](https://youtu.be/zDpx72gRv-c)
+
 ## Key Features
 
 - **PDF processing:** Extracts text and page numbers from uploaded PDFs.
