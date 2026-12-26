@@ -4,7 +4,7 @@
 
 Instead of searching through long documents by hand, you ask a question and get a context-grounded answer with references to the pages it came from.
 
-The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal Rank Fusion (RRF) and cross-encoder reranking to find the right passages. Answers are generated locally with Qwen 2.5 3B through Ollama.
+The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal Rank Fusion (RRF) and cross-encoder reranking to find the right passages. Answers are generated using the Groq API with the `openai/gpt-oss-120b` model.
 
 **Demo video:** [Watch the 2-minute walkthrough](https://youtu.be/zDpx72gRv-c)
 
@@ -14,7 +14,7 @@ The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal 
 - **Chunking:** Splits text into overlapping chunks aligned to sentence and paragraph boundaries, keeping page references.
 - **Hybrid retrieval:** Dense vector search (Sentence Transformers + ChromaDB) and BM25, fused with RRF.
 - **Cross-encoder reranking:** Reorders the fused candidates to put the best evidence first.
-- **Local LLM:** Qwen 2.5 3B via Ollama generates answers from the retrieved context only.
+- **LLM:** Groq API with `openai/gpt-oss-120b` generates answers grounded in the retrieved document context.
 - **Source references:** Shows the pages and supporting text behind each answer.
 - **Unanswerable question handling:** Returns a fallback answer when the documents do not contain the information.
 - **Document management:** Upload, replace and delete indexed PDFs.
@@ -33,7 +33,7 @@ The pipeline combines dense semantic search, BM25 keyword retrieval, Reciprocal 
 | Keyword search | BM25 |
 | Retrieval fusion | Reciprocal Rank Fusion |
 | Reranker | BAAI/bge-reranker-v2-m3 |
-| LLM | Qwen 2.5 3B via Ollama |
+| LLM | Groq API (`openai/gpt-oss-120b`) |
 | Web server | Nginx |
 | Containers | Docker, Docker Compose |
 
@@ -66,7 +66,7 @@ flowchart TD
     RRF --> CE[Cross-Encoder Reranking]
     CE --> CTX[Selected Context Chunks]
 
-    CTX --> LLM[Qwen 2.5 3B via Ollama]
+    CTX --> LLM[Groq API - GPT OSS 120B]
     Q --> LLM
 
     LLM --> ANS[Grounded Answer]
@@ -79,12 +79,15 @@ flowchart TD
 ## Screenshots
 
 ### Home Screen
+
 ![AskMyDocs Home Screen](frontend-react/screenshots/home.png)
 
 ### Chat with Source Citations
+
 ![Chat Response with Sources](frontend-react/screenshots/chat-response.png)
 
 ### Document Deletion Confirmation
+
 ![Document Deletion Confirmation](frontend-react/screenshots/delete-confirmation.png)
 
 ## Running the Project
@@ -92,7 +95,7 @@ flowchart TD
 ### Prerequisites
 
 - Docker Desktop with Docker Compose.
-- [Ollama](https://ollama.com/download) installed and running.
+- A [Groq API key](https://console.groq.com/keys).
 - Git.
 - An internet connection for the first Hugging Face model downloads.
 
@@ -105,13 +108,24 @@ git clone https://github.com/kartik666sahu-collab/askmydocs.git
 cd askmydocs
 ```
 
-### 2. Download the local LLM
+### 2. Configure the Groq API
+
+Create your environment file:
 
 ```bash
-ollama pull qwen2.5:3b
+cp .env.example .env
 ```
 
-Make sure Ollama is running before you start the app.
+Open `.env` and add your Groq API key:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+Get an API key from [Groq Console](https://console.groq.com/keys).
+
+Keep `.env` private. Never commit your API key to Git.
 
 ### 3. Start with Docker Compose
 
@@ -152,15 +166,17 @@ Settings come from a `.env` file in the project root.
 
 | Variable | Default | Description |
 |---|---|---|
-| `OLLAMA_URL` | `http://host.docker.internal:11434/api/generate` | Ollama API endpoint |
-| `OLLAMA_MODEL` | `qwen2.5:3b` | LLM model |
+| `GROQ_API_KEY` | Required | Groq API authentication key |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq model used for answer generation |
 | `MAX_UPLOAD_MB` | `50` | Maximum PDF upload size |
 | `CORS_ORIGINS` | Local frontend origins | Allowed frontend origins |
 | `VITE_API_URL` | `http://127.0.0.1:8000` | Backend URL used by the frontend |
 
+Example configuration:
+
 ```env
-OLLAMA_URL=http://host.docker.internal:11434/api/generate
-OLLAMA_MODEL=qwen2.5:3b
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
 MAX_UPLOAD_MB=50
 VITE_API_URL=http://127.0.0.1:8000
 ```
@@ -272,7 +288,7 @@ Reproduce the end-to-end evaluation:
 python -m backend.evaluate_pipeline
 ```
 
-The judge is a locally running LLM, so treat this as a rough check and not a rigorous measure.
+The evaluation judge uses the Groq API. Its results depend on model behavior and API availability, so treat them as a rough check rather than a rigorous measure.
 
 ### Held-out results (Cloud Computing, 24 questions)
 
@@ -289,6 +305,7 @@ The test set has 13 factual questions, 11 multi-point questions and 106 manually
 | MRR | 0.3437 | 0.4254 |
 
 On the held-out Cloud Computing document, reranking raised complete evidence at k=5 from 58.3% to 75.0% and MRR from 0.344 to 0.425.
+
 Performance is lower than on the development set (75% vs 100% at k=5), which is the expected gap when a pipeline was tuned on one document.
 
 Reranking did not help at k=1 on this set. Multi-point questions (11 of 24) often require evidence from multiple chunks, which limits complete-evidence coverage at k=1. Use k=3 and k=5 to compare.
@@ -319,7 +336,7 @@ No retrieval or reranking settings were changed based on this analysis. The held
 
 - **Four held-out questions are unreachable** because the evidence never enters the top 30 candidates. Investigating chunk size, overlap and candidate pool size is the next step, ideally measured on a new third-document test set.
 - **Generated-answer accuracy** has not been measured on unseen documents.
-- **Local LLM only:** answers come from Qwen 2.5 3B running in Ollama, so there is no hosted demo yet and answers are not streamed.
+- **Groq API dependency:** Answer generation requires an internet connection and a valid Groq API key. API rate limits and availability apply.
 - **Scanned PDFs** are not supported (no OCR).
 - Docker builds are verified on Apple Silicon only.
 - No authentication or multi-user document management.

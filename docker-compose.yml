@@ -7,11 +7,13 @@ services:
     ports:
       - "8000:8000"
     environment:
-      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       UPLOAD_DIR: data/uploads
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

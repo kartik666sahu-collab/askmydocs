@@ -2,24 +2,40 @@ import os
 import re
 import requests
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
-DEFAULT_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+DEFAULT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 NOT_FOUND_ANSWER = "I could not find this information in the provided document."
 
 
-def _call_ollama(prompt, model=DEFAULT_MODEL, temperature=0):
+def _call_groq(prompt, temperature=0):
+    if not GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY environment variable is not set.")
+
     response = requests.post(
-        OLLAMA_URL,
+        GROQ_URL,
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json",
+        },
         json={
-            "model": model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {"temperature": temperature},
+            "model": DEFAULT_MODEL,
+            "messages": [
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": temperature,
         },
         timeout=120,
     )
+
     response.raise_for_status()
-    return response.json()["response"].strip()
+    data = response.json()
+    content = data["choices"][0]["message"]["content"]
+
+    if not content or not content.strip():
+        raise RuntimeError("Groq returned an empty response.")
+
+    return content.strip()
 
 
 def generate_search_query(question):
@@ -41,7 +57,7 @@ User question:
 
 Search concepts:"""
 
-    return _call_ollama(prompt)
+    return _call_groq(prompt)
 
 
 def _order_chunks_by_page_rank(chunks):
@@ -174,7 +190,7 @@ Evidence:
 
 Updated Answer:"""
 
-    updated = _call_ollama(prompt)
+    updated = _call_groq(prompt)
     if not updated or len(updated.split()) < 4 or "i could not find" in updated.lower():
         return draft
     return updated
@@ -234,7 +250,7 @@ Question:
 
 Answer using only the provided context:"""
 
-    draft = _call_ollama(prompt)
+    draft = _call_groq(prompt)
     if "i could not find this information in the provided document" in draft.lower():
         return NOT_FOUND_ANSWER
     if len(ordered_chunks) > 1:
@@ -269,7 +285,7 @@ Rules:
 
 Return only one word: PASS or FAIL."""
 
-    raw = _call_ollama(prompt).upper()
+    raw = _call_groq(prompt).upper()
     first_token = raw.split()[0].strip(".,:;!?") if raw else ""
     if first_token in ("PASS", "FAIL"):
         return first_token
